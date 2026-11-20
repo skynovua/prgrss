@@ -2,23 +2,15 @@ import { Link } from "@tanstack/react-router";
 import {
   ArrowRight,
   Award,
-  BarChart3,
   Check,
   ChevronRight,
-  Clock3,
-  Dumbbell,
-  Flame,
-  Layers3,
   LockKeyhole,
-  type LucideIcon,
-  Repeat2,
-  Shapes,
   Sparkles,
   Star,
   Target,
   Trophy,
 } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { toast } from "sonner";
 
 import type { Achievement } from "@/entities/achievement";
@@ -56,66 +48,64 @@ import {
   getNextTier,
   getProgressPercent,
   getRemainingLabel,
+  getTierCounts,
   getUnseenRewards,
   isEarned,
+  sortCollection,
   TIER_LABELS,
+  TIER_ORDER,
 } from "../model/achievement-tracks";
 import { AchievementsHeader, AchievementsLoading } from "./achievements-loading";
+import { RewardSymbol } from "./reward-symbol";
 
 const TIER_TONES = {
   bronze: "achievement-tier-bronze",
   silver: "achievement-tier-silver",
   gold: "achievement-tier-gold",
 };
-const ICONS: Record<string, LucideIcon> = {
-  workouts: Dumbbell,
-  streak: Flame,
-  volume: BarChart3,
-  sets: Layers3,
-  exercises: Target,
-  "1rm": Trophy,
-  reps: Repeat2,
-  duration: Clock3,
-  balance: Shapes,
-};
 type CollectionFilter = "all" | "progress" | "earned";
 
 function RewardEmblem({
-  icon: Icon,
+  family,
   tier,
   size = "default",
+  celebrate = false,
 }: {
-  icon: LucideIcon;
+  family: string;
   tier?: Achievement["tier"];
   size?: "default" | "large";
+  celebrate?: boolean;
 }) {
   return (
     <span
       className={cn(
-        "relative inline-flex shrink-0 items-center justify-center",
-        size === "large" ? "size-28" : "size-16"
+        "relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full border shadow-sm",
+        size === "large" ? "size-32" : "size-16",
+        tier
+          ? cn(TIER_TONES[tier], "border-current/20")
+          : "bg-muted text-muted-foreground border-border border-dashed",
+        celebrate &&
+          "motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-75 motion-safe:spin-in-6 motion-safe:duration-700"
       )}
       aria-hidden="true"
     >
-      <span
-        className={cn(
-          "ring-background absolute inset-0 rounded-[28%] border-2 ring-4",
-          tier
-            ? cn(TIER_TONES[tier], "border-current/15")
-            : "bg-muted text-muted-foreground border-border border-dashed"
-        )}
+      <span className="absolute inset-0 bg-linear-to-br from-white/45 via-transparent to-black/10" />
+      <span className="absolute inset-[5%] rounded-full border border-current/25" />
+      <span className="absolute inset-[11%] rounded-full border border-white/30 bg-linear-to-br from-white/20 to-black/10 shadow-inner" />
+      <span className="absolute inset-[17%] rounded-full border border-current/15" />
+      <RewardSymbol
+        family={family}
+        className={cn("relative", size === "large" ? "size-14" : "size-7")}
       />
-      <span
-        className={cn(
-          "absolute inset-1.5 flex items-center justify-center rounded-[24%] border border-current/10",
-          tier ? TIER_TONES[tier] : "text-muted-foreground",
-          size === "large" ? "[&>svg]:size-11" : "[&>svg]:size-7"
-        )}
-      >
-        <Icon className={size === "large" ? "size-11" : "size-7"} strokeWidth={1.6} />
-      </span>
-      {!tier && (
-        <LockKeyhole className="bg-card text-muted-foreground absolute -right-1 -bottom-1 size-5 rounded-full p-0.5" />
+      {tier && (
+        <span className={cn("absolute bottom-[16%] flex gap-0.5", size === "large" && "gap-1")}>
+          {Array.from({ length: tier === "gold" ? 3 : tier === "silver" ? 2 : 1 }, (_, index) => (
+            <span
+              key={index}
+              className={cn("size-1 rounded-full bg-current", size === "large" && "size-1.5")}
+            />
+          ))}
+        </span>
       )}
     </span>
   );
@@ -131,8 +121,70 @@ function ProgressTrack({ value, label }: { value: number; label: string }) {
       aria-valuemax={100}
       aria-valuenow={value}
     >
-      <span className="bg-primary block h-full rounded-full" style={{ width: `${value}%` }} />
+      <span
+        className="bg-primary block h-full rounded-full transition-[width] duration-700 ease-out motion-reduce:transition-none"
+        style={{ width: `${value}%` }}
+      />
     </span>
+  );
+}
+
+function CollectionRing({ value }: { value: number }) {
+  const radius = 26;
+  const circumference = 2 * Math.PI * radius;
+  return (
+    <span
+      className="relative flex size-16 shrink-0 items-center justify-center"
+      role="img"
+      aria-label={`Зібрано ${value}% колекції`}
+    >
+      <svg viewBox="0 0 64 64" className="absolute inset-0 -rotate-90" aria-hidden="true">
+        <circle cx="32" cy="32" r={radius} fill="none" strokeWidth="6" className="stroke-muted" />
+        {value > 0 && (
+          <circle
+            cx="32"
+            cy="32"
+            r={radius}
+            fill="none"
+            strokeWidth="6"
+            strokeLinecap="round"
+            strokeDasharray={circumference}
+            strokeDashoffset={circumference * (1 - value / 100)}
+            className="stroke-primary transition-[stroke-dashoffset] duration-700 ease-out motion-reduce:transition-none"
+          />
+        )}
+      </svg>
+      <span className="text-sm font-medium tabular-nums" aria-hidden="true">
+        {value}%
+      </span>
+    </span>
+  );
+}
+
+function TierCounts({ counts }: { counts: Record<Achievement["tier"], number> }) {
+  return (
+    <ul className="flex flex-wrap gap-2" aria-label="Здобуті рівні">
+      {TIER_ORDER.map((tier, index) => (
+        <li
+          key={tier}
+          className="bg-muted/60 flex items-center gap-2 rounded-full py-1 pr-3 pl-1 text-xs"
+        >
+          <span
+            className={cn(
+              "flex size-6 items-center justify-center gap-0.5 rounded-full border border-current/20",
+              TIER_TONES[tier]
+            )}
+            aria-hidden="true"
+          >
+            {Array.from({ length: index + 1 }, (_, dot) => (
+              <span key={dot} className="size-1 rounded-full bg-current" />
+            ))}
+          </span>
+          <span className="text-muted-foreground">{TIER_LABELS[tier]}</span>
+          <span className="font-medium tabular-nums">{counts[tier]}</span>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -173,7 +225,7 @@ function NextReward({ track, onSelect }: { track: AchievementTrack; onSelect: ()
           <Badge variant="secondary">{TIER_LABELS[next.tier]}</Badge>
         </div>
         <div className="flex items-center gap-4">
-          <RewardEmblem icon={ICONS[track.key] ?? Award} tier={next.tier} />
+          <RewardEmblem family={track.key} tier={next.tier} />
           <div className="flex min-w-0 flex-col gap-1.5">
             <CardTitle>{track.title}</CardTitle>
             <CardDescription>{getGoalDescription(next)}</CardDescription>
@@ -208,16 +260,19 @@ function CollectionItem({ track, onSelect }: { track: AchievementTrack; onSelect
   return (
     <Button
       variant="outline"
-      className="h-auto min-w-0 flex-col items-stretch gap-3 p-4 whitespace-normal"
+      className={cn(
+        "h-auto min-w-0 flex-col items-stretch gap-3 p-4 whitespace-normal transition-[background-color,border-color,transform] duration-200 motion-safe:hover:-translate-y-0.5 motion-reduce:transition-none",
+        hasNew && "border-primary/60 bg-accent/40"
+      )}
       onClick={onSelect}
       aria-label={`${track.title}. ${best ? TIER_LABELS[best.tier] : "Ще не здобуто"}${hasNew ? ". Нова нагорода" : ""}. ${next ? `${next.current.toLocaleString("uk-UA")} із ${formatMetric(track.key, next.target)}` : "Усі рівні здобуто"}`}
     >
       <span className="flex min-h-5 items-center justify-between gap-2">
         <TierStars track={track} />
-        {hasNew && <Badge variant="secondary">Нова</Badge>}
+        {hasNew && <Badge>Нова</Badge>}
       </span>
-      <span className="flex justify-center py-2">
-        <RewardEmblem icon={ICONS[track.key] ?? Award} tier={best?.tier} />
+      <span className="flex justify-center py-3">
+        <RewardEmblem family={track.key} tier={best?.tier} />
       </span>
       <span className="flex flex-1 flex-col gap-1 text-center">
         <span className="text-sm font-semibold">{track.title}</span>
@@ -243,7 +298,106 @@ function CollectionItem({ track, onSelect }: { track: AchievementTrack; onSelect
   );
 }
 
-function RewardDetails({ track }: { track: AchievementTrack }) {
+function InteractiveReward({
+  family,
+  tier,
+  isNew,
+}: {
+  family: string;
+  tier?: Achievement["tier"];
+  isNew: boolean;
+}) {
+  const [replay, setReplay] = useState(0);
+  const [tilt, setTilt] = useState({ x: 0, y: 0 });
+  const [dragging, setDragging] = useState(false);
+  const pointer = useRef<{ x: number; y: number; moved: boolean } | null>(null);
+  const suppressClick = useRef(false);
+  const artwork = (animate: boolean) => (
+    <span className="relative flex size-44 items-center justify-center" aria-hidden="true">
+      <span className="border-border absolute inset-1 rounded-full border border-dashed" />
+      <span className="bg-muted/70 absolute inset-5 rounded-full" />
+      {animate && (
+        <>
+          <Sparkles className="text-primary motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in motion-safe:fill-mode-both absolute top-3 right-4 size-5 motion-safe:delay-300 motion-safe:duration-500" />
+          <Star className="text-primary motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in motion-safe:fill-mode-both absolute bottom-5 left-3 size-3 fill-current motion-safe:delay-500 motion-safe:duration-500" />
+          <span className="bg-primary motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in motion-safe:fill-mode-both absolute top-8 left-5 size-1.5 rounded-full motion-safe:delay-200 motion-safe:duration-500" />
+        </>
+      )}
+      <RewardEmblem family={family} tier={tier} size="large" celebrate={animate} />
+    </span>
+  );
+
+  if (!tier) return artwork(false);
+
+  return (
+    <>
+      <button
+        type="button"
+        className="focus-visible:ring-ring touch-none rounded-full outline-none focus-visible:ring-2 focus-visible:ring-offset-4 motion-reduce:hidden"
+        aria-label="Відтворити анімацію нагороди"
+        onPointerDown={(event) => {
+          if (!event.isPrimary || event.button !== 0) return;
+          pointer.current = { x: event.clientX, y: event.clientY, moved: false };
+          suppressClick.current = false;
+          setDragging(true);
+          event.currentTarget.setPointerCapture(event.pointerId);
+        }}
+        onPointerMove={(event) => {
+          if (!pointer.current) return;
+          const dx = event.clientX - pointer.current.x;
+          const dy = event.clientY - pointer.current.y;
+          if (Math.hypot(dx, dy) > 5) pointer.current.moved = true;
+          setTilt({
+            x: Math.max(-22, Math.min(22, -dy / 3)),
+            y: Math.max(-22, Math.min(22, dx / 3)),
+          });
+        }}
+        onPointerUp={() => {
+          suppressClick.current = pointer.current?.moved ?? false;
+          pointer.current = null;
+          setDragging(false);
+          setTilt({ x: 0, y: 0 });
+        }}
+        onPointerCancel={() => {
+          pointer.current = null;
+          setDragging(false);
+          setTilt({ x: 0, y: 0 });
+        }}
+        onClick={(event) => {
+          if (event.detail !== 0 && suppressClick.current) {
+            suppressClick.current = false;
+            return;
+          }
+          suppressClick.current = false;
+          setReplay((count) => count + 1);
+        }}
+      >
+        <span
+          className={cn("block", !dragging && "transition-transform duration-500 ease-out")}
+          style={{ transform: `perspective(600px) rotateX(${tilt.x}deg) rotateY(${tilt.y}deg)` }}
+        >
+          <span key={replay} className="block">
+            {artwork(isNew || replay > 0)}
+          </span>
+        </span>
+      </button>
+      <span className="hidden motion-reduce:block">{artwork(false)}</span>
+      <p className="text-muted-foreground text-xs motion-reduce:hidden">
+        Перетягни, щоб повернути · натисни, щоб оживити
+      </p>
+    </>
+  );
+}
+
+function RewardDetails({
+  track,
+  remainingNew,
+  onNext,
+}: {
+  track: AchievementTrack;
+  remainingNew: number;
+  onNext: () => void;
+}) {
   const best = getBestTier(track);
   const next = getNextTier(track);
   const unseen = getUnseenRewards(track);
@@ -251,20 +405,29 @@ function RewardDetails({ track }: { track: AchievementTrack }) {
   const highlighted = hasNew ? unseen[unseen.length - 1] : (best ?? next);
   return (
     <>
-      <SheetHeader className="items-center gap-3 px-5 pt-8 text-center">
-        <RewardEmblem icon={ICONS[track.key] ?? Award} tier={best?.tier} size="large" />
+      <SheetHeader className="items-center gap-3 overflow-hidden px-5 pt-8 text-center">
+        <InteractiveReward
+          family={track.key}
+          tier={hasNew ? highlighted?.tier : best?.tier}
+          isNew={hasNew}
+        />
         {highlighted && (
           <Badge variant={hasNew ? "default" : "secondary"}>
             {hasNew ? "Нова нагорода · " : ""}
             {TIER_LABELS[highlighted.tier]}
           </Badge>
         )}
-        <SheetTitle>{track.title}</SheetTitle>
-        <SheetDescription>
+        <SheetTitle className="text-xl font-semibold">{track.title}</SheetTitle>
+        <SheetDescription className="max-w-xs leading-6">
           {hasNew
-            ? "Ще одна перемога у твоїй колекції. Твої зусилля дають результат."
+            ? "Ще один рівень здобуто. Твоя нагорода вже у колекції."
             : "Кожен рівень — новий крок. Здобуті нагороди залишаються з тобою."}
         </SheetDescription>
+        {unseen.length > 1 && (
+          <p className="text-muted-foreground text-xs">
+            Нових рівнів у цьому значку: {unseen.length}
+          </p>
+        )}
         <TierStars track={track} />
       </SheetHeader>
       <div className="flex flex-col gap-4 px-5">
@@ -318,6 +481,7 @@ function RewardDetails({ track }: { track: AchievementTrack }) {
                   {earned ? (
                     achievement.unlockedAt && (
                       <p className="text-muted-foreground text-xs">
+                        Здобуто{" "}
                         {new Date(achievement.unlockedAt).toLocaleDateString("uk-UA", {
                           day: "numeric",
                           month: "long",
@@ -356,9 +520,19 @@ function RewardDetails({ track }: { track: AchievementTrack }) {
         )}
       </div>
       <SheetFooter className="px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
-        <SheetClose render={<Button className="w-full" />}>
-          {hasNew ? "Чудово!" : "Зрозуміло"}
-        </SheetClose>
+        {remainingNew > 0 ? (
+          <>
+            <Button className="w-full justify-between" onClick={onNext}>
+              Наступна нова нагорода · {remainingNew}
+              <ChevronRight data-icon="inline-end" />
+            </Button>
+            <SheetClose render={<Button variant="ghost" className="w-full" />}>Закрити</SheetClose>
+          </>
+        ) : (
+          <SheetClose render={<Button className="w-full" />}>
+            {hasNew ? "Чудово!" : "Зрозуміло"}
+          </SheetClose>
+        )}
       </SheetFooter>
     </>
   );
@@ -381,14 +555,31 @@ export default function AchievementsPage() {
   );
   const inProgress = tracks.filter((track) => getNextTier(track));
   const earnedTracks = tracks.filter((track) => getBestTier(track));
-  const visibleTracks =
-    filter === "progress" ? inProgress : filter === "earned" ? earnedTracks : tracks;
+  const tierCounts = getTierCounts(achievements);
+  const visibleTracks = sortCollection(
+    filter === "progress" ? inProgress : filter === "earned" ? earnedTracks : tracks,
+    filter === "progress"
+  );
+  const otherUnseen = unseenTracks.filter((track) => track.key !== selectedKey);
+  const sheetRef = useRef<HTMLDivElement>(null);
 
-  function closeDetails() {
+  function markSelectedSeen() {
     const ids = selected ? getUnseenRewards(selected).map((achievement) => achievement.id) : [];
-    setSelectedKey(null);
     if (ids.length)
       void markSeen(ids).catch(() => toast.error("Не вдалося позначити нагороду переглянутою"));
+  }
+
+  function closeDetails() {
+    markSelectedSeen();
+    setSelectedKey(null);
+  }
+
+  function openNextUnseen() {
+    const next = otherUnseen[0];
+    if (!next) return;
+    markSelectedSeen();
+    setSelectedKey(next.key);
+    sheetRef.current?.scrollTo({ top: 0 });
   }
 
   if (isPending) return <AchievementsLoading onRetry={() => void refetch()} />;
@@ -418,7 +609,7 @@ export default function AchievementsPage() {
           </section>
         ) : tracks.length === 0 ? (
           <section className="flex flex-col items-center gap-4 py-12 text-center">
-            <RewardEmblem icon={Trophy} size="large" />
+            <RewardEmblem family="1rm" size="large" />
             <h2 className="text-lg font-semibold">Колекція ще готується</h2>
             <p className="text-muted-foreground max-w-xs text-sm leading-6">
               Коли нагороди стануть доступними, тут з’являться цілі та твій прогрес.
@@ -431,7 +622,7 @@ export default function AchievementsPage() {
           <>
             <section className="flex flex-col gap-4" aria-labelledby="collection-summary">
               <div className="flex items-center justify-between gap-4">
-                <div className="flex flex-col gap-2">
+                <div className="flex min-w-0 flex-col gap-2">
                   <h2 id="collection-summary" className="text-muted-foreground text-sm">
                     Нагород у колекції
                   </h2>
@@ -440,23 +631,27 @@ export default function AchievementsPage() {
                     <span className="text-muted-foreground text-lg">/ {achievements.length}</span>
                   </p>
                 </div>
-                <RewardEmblem icon={Trophy} tier={earned > 0 ? "gold" : undefined} />
+                <CollectionRing value={percent} />
               </div>
-              <ProgressTrack value={percent} label="Зібрано нагород" />
-              <p className="text-muted-foreground text-xs">
-                Бронза → Срібло → Золото. Кожен значок має свій шлях.
-              </p>
+              <TierCounts counts={tierCounts} />
             </section>
 
             {unseenCount > 0 && (
               <Button
                 variant="secondary"
-                className="h-auto justify-between gap-3 px-4 py-3"
+                className="motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 h-auto justify-between gap-3 px-4 py-4 whitespace-normal motion-safe:duration-500"
                 onClick={() => setSelectedKey(unseenTracks[0].key)}
               >
-                <span className="flex items-center gap-2">
-                  <Sparkles />
-                  <span>Нові нагороди: {unseenCount}</span>
+                <span className="flex items-center gap-3 text-left">
+                  <span className="bg-background flex size-10 shrink-0 items-center justify-center rounded-full">
+                    <Sparkles className="text-primary" />
+                  </span>
+                  <span className="flex flex-col gap-0.5">
+                    <span>Нові нагороди: {unseenCount}</span>
+                    <span className="text-muted-foreground text-xs font-normal">
+                      Твоя робота має значення. Переглянь результат.
+                    </span>
+                  </span>
                 </span>
                 <ChevronRight data-icon="inline-end" />
               </Button>
@@ -536,10 +731,18 @@ export default function AchievementsPage() {
       </div>
       <SheetContent
         side="bottom"
-        className="mx-auto max-h-[90dvh] max-w-lg overflow-y-auto rounded-t-3xl px-0 pt-0"
+        className="mx-auto max-h-[90dvh] max-w-lg overflow-y-auto rounded-t-3xl px-0 pt-0 motion-reduce:transition-none"
         showCloseButton={false}
+        ref={sheetRef}
       >
-        {selected && <RewardDetails track={selected} />}
+        {selected && (
+          <RewardDetails
+            key={selected.key}
+            track={selected}
+            remainingNew={otherUnseen.length}
+            onNext={openNextUnseen}
+          />
+        )}
       </SheetContent>
     </Sheet>
   );

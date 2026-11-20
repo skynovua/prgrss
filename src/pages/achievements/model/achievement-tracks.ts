@@ -57,6 +57,31 @@ export function getProgressPercent(achievement: Achievement) {
   return Math.min(99, Math.max(0, Math.round(achievement.progress * 100)));
 }
 
+export function getTierCounts(achievements: Achievement[]) {
+  const counts: Record<Achievement["tier"], number> = { bronze: 0, silver: 0, gold: 0 };
+  for (const achievement of achievements) {
+    if (isEarned(achievement)) counts[achievement.tier] += 1;
+  }
+  return counts;
+}
+
+// Нові нагороди — першими; у фільтрі «У процесі» далі йдуть найближчі до наступного рівня.
+export function sortCollection(tracks: AchievementTrack[], byProgress: boolean) {
+  const hasNew = (track: AchievementTrack) => (getUnseenRewards(track).length > 0 ? 1 : 0);
+  return tracks
+    .map((track, index) => ({ track, index }))
+    .sort((a, b) => {
+      const byNew = hasNew(b.track) - hasNew(a.track);
+      if (byNew !== 0) return byNew;
+      if (byProgress) {
+        const diff = (getNextTier(b.track)?.progress ?? 0) - (getNextTier(a.track)?.progress ?? 0);
+        if (diff !== 0) return diff;
+      }
+      return a.index - b.index;
+    })
+    .map(({ track }) => track);
+}
+
 export function getClosestTrack(tracks: AchievementTrack[]) {
   return tracks
     .filter((track) => getNextTier(track))
