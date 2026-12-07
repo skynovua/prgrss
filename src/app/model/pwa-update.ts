@@ -1,13 +1,35 @@
-export function canOfferPwaUpdate(pathname: string) {
-  return (
-    pathname === "/dashboard" ||
-    pathname === "/calendar" ||
-    pathname === "/exercises" ||
-    pathname === "/progress" ||
-    pathname.startsWith("/progress/exercise/") ||
-    pathname === "/achievements" ||
-    pathname === "/install"
-  );
+const PROGRAM_DETAIL_RE = /^\/programs\/[^/]+$/;
+const WORKOUT_EDIT_RE = /^\/workout\/[^/]+\/edit$/;
+
+function hasProgramEditorSearch(pathname: string, search: string): boolean {
+  if (!search) return false;
+  const params = new URLSearchParams(search);
+  if (pathname === "/programs") {
+    return (
+      params.get("create") === "true" ||
+      Boolean(params.get("edit")?.trim()) ||
+      Boolean(params.get("fromWorkout")?.trim())
+    );
+  }
+  if (PROGRAM_DETAIL_RE.test(pathname)) {
+    return params.get("edit") === "true";
+  }
+  return false;
+}
+
+export function canOfferPwaUpdate(pathname: string, search = "") {
+  const normalizedPath = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
+  if (
+    normalizedPath === "/login" ||
+    normalizedPath === "/auth/callback" ||
+    normalizedPath === "/workout/new" ||
+    normalizedPath === "/exercises/new" ||
+    WORKOUT_EDIT_RE.test(normalizedPath)
+  ) {
+    return false;
+  }
+
+  return !hasProgramEditorSearch(normalizedPath, search);
 }
 
 export function createPwaUpdateManager({

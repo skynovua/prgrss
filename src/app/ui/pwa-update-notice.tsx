@@ -12,8 +12,10 @@ import { Button } from "@/shared/ui";
 
 export function PwaUpdateNotice() {
   const available = useSyncExternalStore(subscribeToPwaUpdates, getPwaUpdateSnapshot);
-  const pathname = useRouterState({ select: (state) => state.location.pathname });
-  if (!available || !canOfferPwaUpdate(pathname)) return null;
+  const canOffer = useRouterState({
+    select: (state) => canOfferPwaUpdate(state.location.pathname, state.location.searchStr),
+  });
+  if (!available || !canOffer) return null;
 
   return (
     <div

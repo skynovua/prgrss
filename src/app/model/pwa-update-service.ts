@@ -7,7 +7,7 @@ const manager =
         page: document,
         browser: window,
         reload: () => window.location.reload(),
-        canReload: () => canOfferPwaUpdate(window.location.pathname),
+        canReload: () => canOfferPwaUpdate(window.location.pathname, window.location.search),
       })
     : null;
 

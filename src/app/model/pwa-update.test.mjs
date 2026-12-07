@@ -17,18 +17,36 @@ class Worker extends EventTarget {
   }
 }
 
-test("не пропонує перезавантаження на екранах тренування й редагування", () => {
-  for (const path of [
-    "/workout/new",
-    "/workout/123/edit",
-    "/programs",
-    "/programs/123",
-    "/exercises/new",
-    "/settings",
+test("не пропонує перезавантаження на екранах тренування, авторизації й активного редагування", () => {
+  for (const [path, search] of [
+    ["/login", ""],
+    ["/auth/callback", "?code=abc"],
+    ["/workout/new", ""],
+    ["/workout/new/", ""],
+    ["/workout/123/edit", ""],
+    ["/exercises/new", ""],
+    ["/programs", "?create=true"],
+    ["/programs", "?edit=prog-1"],
+    ["/programs", "?fromWorkout=w-1"],
+    ["/programs/123", "?edit=true"],
+    ["/programs/123", "?from=dashboard&edit=true"],
   ])
-    assert.equal(canOfferPwaUpdate(path), false, path);
-  for (const path of ["/dashboard", "/exercises", "/progress", "/progress/exercise/123"])
-    assert.equal(canOfferPwaUpdate(path), true, path);
+    assert.equal(canOfferPwaUpdate(path, search), false, `${path}${search}`);
+
+  for (const [path, search] of [
+    ["/dashboard", ""],
+    ["/calendar", "?view=week"],
+    ["/exercises", "?group=chest"],
+    ["/workout/123", ""],
+    ["/programs", ""],
+    ["/programs/123", "?from=dashboard"],
+    ["/settings", ""],
+    ["/progress", ""],
+    ["/progress/exercise/123", ""],
+    ["/achievements", ""],
+    ["/install", ""],
+  ])
+    assert.equal(canOfferPwaUpdate(path, search), true, `${path}${search}`);
 });
 
 function setup({ controlled = true, waiting = null } = {}) {

@@ -12,7 +12,7 @@ export default defineConfig({
       registerType: "prompt",
       injectRegister: null,
       workbox: { clientsClaim: true },
-      includeAssets: ["icons/*.png"],
+      includeAssets: ["icons/*.png", "fonts/*.woff2"],
       manifest: {
         name: "PRGRSS — Трекер тренувань",
         short_name: "PRGRSS",
