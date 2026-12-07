@@ -11,6 +11,12 @@ import {
 } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 
+import {
+  type ExerciseCatalogItem,
+  ExerciseDetailsDialog,
+  useArchiveExercise,
+  usePopularExerciseIds,
+} from "@/entities/exercise";
 import { useAuth } from "@/shared/auth";
 import { EQUIPMENT_LABELS, MUSCLE_GROUP_LABELS, type MuscleGroup } from "@/shared/config";
 import { cn } from "@/shared/lib";
@@ -36,10 +42,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/shared/ui";
-
-import { useArchiveExercise, usePopularExerciseIds } from "../hooks/use-exercises";
-import type { ExerciseCatalogItem } from "../model/exercise-catalog";
-import { ExerciseDetailsDialog } from "./exercise-details-dialog";
 
 const exercisePluralRules = new Intl.PluralRules("uk-UA");
 const exerciseCountLabels = { one: "вправа", few: "вправи", many: "вправ", other: "вправ" };

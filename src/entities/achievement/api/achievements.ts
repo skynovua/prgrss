@@ -29,8 +29,8 @@ export async function markAchievementStatesSeen(achievementIds: string[]) {
 // --- Основна функція ---
 
 export async function fetchAchievements(signal?: AbortSignal): Promise<Achievement[]> {
-  // Після застосування міграції 00041 і `pnpm db:types` передавати `client_timezone`.
-  const query = supabase.rpc("get_achievements");
+  const clientTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+  const query = supabase.rpc("get_achievements", { client_timezone: clientTimezone });
   const { data, error } = await (signal && "abortSignal" in query
     ? query.abortSignal(signal)
     : query);

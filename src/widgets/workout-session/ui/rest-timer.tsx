@@ -2,6 +2,12 @@ import { Pause, Play, Timer, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
+import {
+  formatRestTime,
+  getRestSeconds,
+  type RestClock,
+  type WorkoutAction,
+} from "@/entities/workout";
 import { cn } from "@/shared/lib";
 import {
   Button,
@@ -16,9 +22,6 @@ import {
   ToggleGroup,
   ToggleGroupItem,
 } from "@/shared/ui";
-
-import type { WorkoutAction } from "../model/reducer";
-import { formatRestTime, getRestSeconds, type RestClock } from "../model/rest-clock";
 
 interface RestTimerProps {
   open: boolean;

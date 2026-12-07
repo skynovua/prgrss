@@ -4,7 +4,6 @@ export * from "./components/button-variants";
 export * from "./components/card";
 export * from "./components/confirm-dialog";
 export * from "./components/dialog";
-export * from "./components/drawer";
 export * from "./components/dropdown-menu";
 export * from "./components/empty";
 export * from "./components/field";

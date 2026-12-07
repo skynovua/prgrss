@@ -1,15 +1,11 @@
 import { Check, Plus, Search } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 
+import type { Exercise } from "@/entities/workout";
 import { EQUIPMENT_LABELS, MUSCLE_GROUP_LABELS, type MuscleGroup } from "@/shared/config";
 import { cn } from "@/shared/lib";
 import {
   Button,
-  Drawer,
-  DrawerContent,
-  DrawerHeader,
-  DrawerTitle,
-  DrawerTrigger,
   Input,
   MuscleGroupIcon,
   Select,
@@ -19,8 +15,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/shared/ui";
-
-import type { Exercise } from "../model/types";
+import {
+  Drawer,
+  DrawerContent,
+  DrawerHeader,
+  DrawerTitle,
+  DrawerTrigger,
+} from "@/shared/ui/drawer";
 
 const GROUP_OPTIONS = [
   { value: "all", label: "Усі групи м’язів" },

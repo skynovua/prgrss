@@ -2,6 +2,18 @@ import { Dumbbell, Ellipsis, Flag, Layers3, Plus, Settings2, Timer, X } from "lu
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 
 import {
+  type Exercise,
+  type ExerciseData,
+  formatElapsedDuration,
+  getElapsedSeconds,
+  getWorkoutReview,
+  type PreviousSetsMap,
+  type SavedWorkoutContext,
+  WorkoutDurationDisplay,
+  type WorkoutExercise,
+  type WorkoutProgramSource,
+} from "@/entities/workout";
+import {
   Button,
   ConfirmDialog,
   Dialog,
@@ -24,23 +36,10 @@ import {
   PageHeader,
   Switch,
 } from "@/shared/ui";
+import { ExercisePicker } from "@/widgets/exercise-picker";
+import { RestTimer, WorkoutExerciseList, WorkoutFinishDialog } from "@/widgets/workout-session";
 
-import type {
-  Exercise,
-  ExerciseData,
-  PreviousSetsMap,
-  SavedWorkoutContext,
-  WorkoutExercise,
-  WorkoutProgramSource,
-} from "../model/types";
 import { useWorkout } from "../model/use-workout";
-import { formatElapsedDuration, getElapsedSeconds } from "../model/workout-duration";
-import { getWorkoutReview } from "../model/workout-logging";
-import { ExercisePicker } from "./exercise-picker";
-import { RestTimer } from "./rest-timer";
-import { WorkoutDurationDisplay } from "./workout-duration-display";
-import { WorkoutExerciseList } from "./workout-exercise-list";
-import { WorkoutFinishDialog } from "./workout-finish-dialog";
 
 const volumeFormatter = new Intl.NumberFormat("uk-UA", { maximumFractionDigits: 1 });
 

@@ -12,12 +12,12 @@ import {
   restoreLegacyWorkoutDraft,
   type SavedWorkoutContext,
   usePreviousSets,
-  WorkoutLogger,
 } from "@/entities/workout";
 import { hasProgramChanges, ProgramUpdateDialog } from "@/features/program";
 import { useAuth } from "@/shared/auth";
 import { Button, Card, CardContent, RefreshNotice } from "@/shared/ui";
 
+import { WorkoutLogger } from "./workout-logger";
 import { WorkoutTemplatePicker } from "./workout-template-picker";
 
 export default function WorkoutNewPage() {

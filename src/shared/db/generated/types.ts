@@ -535,7 +535,7 @@ export type Database = {
         }[]
       }
       get_achievements: {
-        Args: Record<PropertyKey, never>
+        Args: { client_timezone?: string }
         Returns: {
           current: number
           description: string
@@ -552,7 +552,7 @@ export type Database = {
         }[]
       }
       get_dashboard_data: {
-        Args: Record<PropertyKey, never>
+        Args: { client_timezone?: string }
         Returns: Database["public"]["CompositeTypes"]["dashboard_data"]
         SetofOptions: {
           from: "*"
@@ -560,6 +560,17 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      get_latest_exercise_sets: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          duration_s: number
+          exercise_id: string
+          reps: number
+          rpe: number
+          set_number: number
+          weight: number
+        }[]
       }
       get_popular_exercises: {
         Args: { lim?: number }
@@ -569,7 +580,11 @@ export type Database = {
         }[]
       }
       get_progress_exercise_progress: {
-        Args: { client_timezone?: string; period_since?: string }
+        Args: {
+          client_timezone?: string
+          period_since?: string
+          target_exercise_id?: string
+        }
         Returns: Database["public"]["CompositeTypes"]["progress_exercise_progress_entry"][]
       }
       get_progress_global_stats: {

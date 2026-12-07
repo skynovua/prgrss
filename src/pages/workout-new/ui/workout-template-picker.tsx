@@ -1,7 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 
-import type { WorkoutTemplatePickerProps } from "@/entities/workout";
 import { type Program, programWorkoutDraft, usePrograms } from "@/features/program";
 import {
   Button,
@@ -13,6 +12,8 @@ import {
   DialogTitle,
   Skeleton,
 } from "@/shared/ui";
+
+import type { WorkoutTemplatePickerProps } from "./workout-logger";
 
 export function WorkoutTemplatePicker({
   open,

@@ -22,15 +22,6 @@ function readExerciseSummary(value: unknown): ExerciseSummary | null {
   };
 }
 
-function readStartedAt(value: unknown): string | null {
-  if (Array.isArray(value)) {
-    return readStartedAt(value[0]);
-  }
-
-  if (!isRecord(value)) return null;
-  return typeof value.started_at === "string" ? value.started_at : null;
-}
-
 export async function updateWorkout(
   workoutId: string,
   workoutExercises: WorkoutExercise[],
@@ -127,50 +118,30 @@ export async function fetchWorkoutDetail(id: string, signal?: AbortSignal) {
 }
 
 export async function fetchPreviousSets(signal?: AbortSignal) {
-  // Після застосування міграції 00041 і `pnpm db:types` перевести на `supabase.rpc("get_latest_exercise_sets")`.
-  let query = supabase
-    .from("sets")
-    .select("exercise_id, set_number, weight, reps, rpe, duration_s, workouts!inner(started_at)")
-    .order("created_at", { ascending: false })
-    .limit(500);
-  if (signal) query = query.abortSignal(signal);
-
-  const { data: lastSets, error } = await query;
+  const query = supabase.rpc("get_latest_exercise_sets");
+  const { data: lastSets, error } = await (signal && "abortSignal" in query
+    ? query.abortSignal(signal)
+    : query);
 
   if (error) throw error;
 
   const previousSetsMap: PreviousSetsMap = {};
 
-  if (lastSets) {
-    const exerciseLatestDate = new Map<string, string>();
-    for (const s of lastSets) {
-      const startedAt = readStartedAt(s.workouts);
-      if (!startedAt) continue;
-      const current = exerciseLatestDate.get(s.exercise_id);
-      if (!current || startedAt > current) {
-        exerciseLatestDate.set(s.exercise_id, startedAt);
-      }
+  for (const s of lastSets ?? []) {
+    if (!previousSetsMap[s.exercise_id]) {
+      previousSetsMap[s.exercise_id] = [];
     }
+    previousSetsMap[s.exercise_id].push({
+      setNumber: s.set_number,
+      weight: s.weight ?? null,
+      reps: s.reps ?? null,
+      rpe: s.rpe ?? null,
+      durationS: s.duration_s ?? null,
+    });
+  }
 
-    for (const s of lastSets) {
-      const startedAt = readStartedAt(s.workouts);
-      if (startedAt !== exerciseLatestDate.get(s.exercise_id)) continue;
-
-      if (!previousSetsMap[s.exercise_id]) {
-        previousSetsMap[s.exercise_id] = [];
-      }
-      previousSetsMap[s.exercise_id].push({
-        setNumber: s.set_number,
-        weight: s.weight,
-        reps: s.reps,
-        rpe: s.rpe,
-        durationS: s.duration_s,
-      });
-    }
-
-    for (const key of Object.keys(previousSetsMap)) {
-      previousSetsMap[key].sort((a, b) => a.setNumber - b.setNumber);
-    }
+  for (const key of Object.keys(previousSetsMap)) {
+    previousSetsMap[key].sort((a, b) => a.setNumber - b.setNumber);
   }
 
   return previousSetsMap;

@@ -2,6 +2,12 @@ import { Check } from "lucide-react";
 import { useState } from "react";
 
 import {
+  buildWorkoutName,
+  getWorkoutReview,
+  getWorkoutVolume,
+  type WorkoutExercise,
+} from "@/entities/workout";
+import {
   Button,
   Dialog,
   DialogContent,
@@ -14,11 +20,6 @@ import {
   Input,
   Textarea,
 } from "@/shared/ui";
-
-import { buildWorkoutName } from "../api/workout-rpc";
-import { getWorkoutVolume } from "../model/metrics";
-import type { WorkoutExercise } from "../model/types";
-import { getWorkoutReview } from "../model/workout-logging";
 
 interface WorkoutFinishDialogProps {
   open: boolean;

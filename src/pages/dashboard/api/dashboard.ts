@@ -7,8 +7,8 @@ export async function fetchDashboardData(signal?: AbortSignal) {
   if (!session) return null;
 
   const user = session.user;
-  // Після застосування міграції 00041 і `pnpm db:types` передавати `client_timezone`.
-  const query = supabase.rpc("get_dashboard_data");
+  const clientTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+  const query = supabase.rpc("get_dashboard_data", { client_timezone: clientTimezone });
   const { data: dashboard, error } = await (signal && "abortSignal" in query
     ? query.abortSignal(signal)
     : query);

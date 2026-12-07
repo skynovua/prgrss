@@ -7,10 +7,11 @@ import {
   type ExerciseData,
   usePreviousSets,
   useWorkoutDetail,
-  WorkoutEditor,
   WorkoutLoading,
 } from "@/entities/workout";
 import { PageError, RefreshNotice } from "@/shared/ui";
+
+import { WorkoutEditor } from "./workout-editor";
 
 export default function WorkoutEditPage() {
   const [detailsTarget, setDetailsTarget] = useState<ExerciseData | null>(null);

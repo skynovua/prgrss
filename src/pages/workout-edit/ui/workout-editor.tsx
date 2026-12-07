@@ -3,26 +3,25 @@ import { ArrowLeft, Check, Timer } from "lucide-react";
 import { useCallback, useReducer, useState } from "react";
 import { toast } from "sonner";
 
+import {
+  createInitialState,
+  type Exercise,
+  type ExerciseData,
+  getExerciseLogPreferences,
+  getExerciseTrackingType,
+  getWorkoutReview,
+  getWorkoutVolume,
+  type PreviousSetsMap,
+  type SetData,
+  useUpdateWorkout,
+  type WorkoutExercise,
+  workoutReducer,
+  type WorkoutWithSets,
+} from "@/entities/workout";
 import { useAuth } from "@/shared/auth";
 import { Button, PageHeader } from "@/shared/ui";
-
-import { useUpdateWorkout } from "../hooks/use-workouts";
-import { getExerciseLogPreferences } from "../model/exercise-log-preferences";
-import { getWorkoutVolume } from "../model/metrics";
-import { createInitialState, workoutReducer } from "../model/reducer";
-import type {
-  Exercise,
-  ExerciseData,
-  PreviousSetsMap,
-  SetData,
-  WorkoutExercise,
-  WorkoutWithSets,
-} from "../model/types";
-import { getExerciseTrackingType, getWorkoutReview } from "../model/workout-logging";
-import { ExercisePicker } from "./exercise-picker";
-import { RestTimer } from "./rest-timer";
-import { WorkoutExerciseList } from "./workout-exercise-list";
-import { WorkoutFinishDialog } from "./workout-finish-dialog";
+import { ExercisePicker } from "@/widgets/exercise-picker";
+import { RestTimer, WorkoutExerciseList, WorkoutFinishDialog } from "@/widgets/workout-session";
 
 const volumeFormatter = new Intl.NumberFormat("uk-UA", { maximumFractionDigits: 1 });
 

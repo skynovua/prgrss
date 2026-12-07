@@ -2,10 +2,10 @@ import { useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
 
 import { combineTricepsTargets, ExerciseDetailsById } from "@/entities/exercise";
-import { type ExerciseData, WorkoutDetail, WorkoutLoading } from "@/entities/workout";
-import { useWorkoutDetail } from "@/entities/workout";
+import { type ExerciseData, useWorkoutDetail, WorkoutLoading } from "@/entities/workout";
 import { PageError, RefreshNotice } from "@/shared/ui";
 
+import { WorkoutDetail } from "./workout-detail";
 import { WorkoutMuscleDetails } from "./workout-muscle-details";
 
 export default function WorkoutDetailPage() {

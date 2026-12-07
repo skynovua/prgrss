@@ -7,7 +7,6 @@ import {
   createWorkoutSet,
   ExerciseCardActions,
   ExerciseOptionsForm,
-  ExercisePicker,
   getExerciseLogPreferences,
   type LocalSet,
   parseWorkoutNumber,
@@ -30,6 +29,7 @@ import {
   Input,
   PageHeader,
 } from "@/shared/ui";
+import { ExercisePicker } from "@/widgets/exercise-picker";
 
 import { moveProgramExercise, updateProgramExerciseOptions } from "../model/program-editor";
 import { ProgramMuscles } from "./program-muscles";

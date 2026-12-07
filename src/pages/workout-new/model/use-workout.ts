@@ -3,21 +3,24 @@ import { useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useReducer, useRef } from "react";
 import { toast } from "sonner";
 
-import { useAuth } from "@/shared/auth";
-
-import { toWorkoutOperationError } from "../api/workout-rpc";
-import { invalidateWorkoutQueries } from "../hooks/use-workouts";
-import { getExerciseLogPreferences } from "./exercise-log-preferences";
-import { getWorkoutVolume } from "./metrics";
-import { finishWorkout } from "./persistence";
-import { createInitialState, workoutReducer } from "./reducer";
-import type { Exercise, PreviousSetsMap, SavedWorkoutContext } from "./types";
 import {
   clearActiveWorkoutDraft,
+  createInitialState,
+  type Exercise,
+  finishWorkout,
+  getExerciseLogPreferences,
+  getWorkoutReview,
+  getWorkoutVolume,
+  invalidateWorkoutQueries,
+  isSetValid,
+  type PreviousSetsMap,
   restoreActiveWorkoutDraft,
   saveActiveWorkoutDraft,
-} from "./workout-draft";
-import { getWorkoutReview, isSetValid } from "./workout-logging";
+  type SavedWorkoutContext,
+  toWorkoutOperationError,
+  workoutReducer,
+} from "@/entities/workout";
+import { useAuth } from "@/shared/auth";
 
 export function useWorkout(
   previousSets?: PreviousSetsMap,

@@ -1,6 +1,7 @@
-import { ExerciseLibrary, ExerciseLibraryLoading } from "@/entities/exercise";
-import { useExercises } from "@/entities/exercise";
+import { ExerciseLibraryLoading, useExercises } from "@/entities/exercise";
 import { PageError, RefreshNotice } from "@/shared/ui";
+
+import { ExerciseLibrary } from "./exercise-library";
 
 export default function ExercisesPage() {
   const { data: exercises, isPending, isError, refetch } = useExercises();

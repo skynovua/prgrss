@@ -2,6 +2,21 @@ import { Clock3, Plus, Settings2 } from "lucide-react";
 import { memo, useState } from "react";
 import { toast } from "sonner";
 
+import {
+  ExerciseCardActions,
+  ExerciseCardHeading,
+  type ExerciseData,
+  ExerciseOptionsForm,
+  formatRestTime,
+  type PreviousSetData,
+  saveExerciseLogPreferences,
+  SET_ROW_GRID,
+  SetRow,
+  TIMED_SET_ROW_GRID,
+  usesDoubleWeight,
+  type WorkoutAction,
+  type WorkoutExercise,
+} from "@/entities/workout";
 import { useAuth } from "@/shared/auth";
 import { cn } from "@/shared/lib";
 import {
@@ -15,16 +30,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/shared/ui";
-
-import { saveExerciseLogPreferences } from "../model/exercise-log-preferences";
-import { usesDoubleWeight } from "../model/metrics";
-import type { WorkoutAction } from "../model/reducer";
-import { formatRestTime } from "../model/rest-clock";
-import type { ExerciseData, PreviousSetData, WorkoutExercise } from "../model/types";
-import { ExerciseCardActions } from "./exercise-card-actions";
-import { ExerciseCardHeading } from "./exercise-card-heading";
-import { ExerciseOptionsForm } from "./exercise-options-form";
-import { SET_ROW_GRID, SetRow, TIMED_SET_ROW_GRID } from "./set-row";
 
 interface WorkoutExerciseCardProps {
   we: WorkoutExercise;

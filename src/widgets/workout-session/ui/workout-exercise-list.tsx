@@ -11,10 +11,14 @@ import { isSortable, useSortable } from "@dnd-kit/react/sortable";
 import { useMemo, useState } from "react";
 import { flushSync } from "react-dom";
 
+import type {
+  ExerciseData,
+  PreviousSetsMap,
+  WorkoutAction,
+  WorkoutExercise,
+} from "@/entities/workout";
 import { cn } from "@/shared/lib";
 
-import type { WorkoutAction } from "../model/reducer";
-import type { ExerciseData, PreviousSetsMap, WorkoutExercise } from "../model/types";
 import { WorkoutExerciseCard } from "./workout-exercise-card";
 
 function createAccessibilityPlugin() {

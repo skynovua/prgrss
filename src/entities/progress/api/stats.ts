@@ -110,12 +110,14 @@ export async function fetchPeriodSummary(
 
 async function fetchAllExerciseProgress(
   since: string | null,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  targetExerciseId?: string
 ): Promise<ExerciseProgressData[]> {
   const clientTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
   const query = supabase.rpc("get_progress_exercise_progress", {
     client_timezone: clientTimezone,
     ...(since ? { period_since: since } : {}),
+    ...(targetExerciseId ? { target_exercise_id: targetExerciseId } : {}),
   });
   const { data, error } = await (signal && "abortSignal" in query
     ? query.abortSignal(signal)
@@ -142,8 +144,7 @@ export async function fetchExerciseProgressById(
   since: string | null,
   signal?: AbortSignal
 ): Promise<ExerciseProgressData | null> {
-  // Після застосування міграції 00041 і `pnpm db:types` тут варто передавати `target_exercise_id: exerciseId`.
-  const allExerciseProgress = await fetchAllExerciseProgress(since, signal);
+  const exerciseProgress = await fetchAllExerciseProgress(since, signal, exerciseId);
 
-  return allExerciseProgress.find((entry) => entry.exerciseId === exerciseId) ?? null;
+  return exerciseProgress.find((entry) => entry.exerciseId === exerciseId) ?? null;
 }

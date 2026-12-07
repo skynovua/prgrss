@@ -2,6 +2,20 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { Check, ChevronLeft, Ellipsis, Pencil, Plus, Trash2 } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
 
+import {
+  calc1RM,
+  ExerciseCardActions,
+  ExerciseCardHeading,
+  type ExerciseData,
+  getExerciseTrackingType,
+  getSetVolume,
+  SET_ROW_GRID,
+  type SetData,
+  TIMED_SET_ROW_GRID,
+  useDeleteWorkout,
+  usesDoubleWeight,
+  type WorkoutWithSets,
+} from "@/entities/workout";
 import { cn } from "@/shared/lib";
 import {
   Button,
@@ -16,14 +30,6 @@ import {
   DropdownMenuTrigger,
   PageHeader,
 } from "@/shared/ui";
-
-import { useDeleteWorkout } from "../hooks/use-workouts";
-import { calc1RM, getSetVolume, usesDoubleWeight } from "../model/metrics";
-import type { ExerciseData, SetData, WorkoutWithSets } from "../model/types";
-import { getExerciseTrackingType } from "../model/workout-logging";
-import { ExerciseCardActions } from "./exercise-card-actions";
-import { ExerciseCardHeading } from "./exercise-card-heading";
-import { SET_ROW_GRID, TIMED_SET_ROW_GRID } from "./set-row";
 
 const numberFormatter = new Intl.NumberFormat("uk-UA");
 
