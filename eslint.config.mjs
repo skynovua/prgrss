@@ -25,6 +25,13 @@ export default defineConfig([
     },
   },
   {
+    extends: [js.configs.recommended],
+    files: ["**/*.{js,mjs}"],
+    languageOptions: {
+      globals: globals.node,
+    },
+  },
+  {
     files: ["**/*.{js,jsx,mjs,ts,tsx}"],
     plugins: {
       "simple-import-sort": simpleImportSort,

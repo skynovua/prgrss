@@ -113,7 +113,7 @@ test("не вгадує анатомію неоднозначних чи нев�
 
 test("усі старі системні вправи мають відповідність", () => {
   const seed = readFileSync(
-    new URL("../../supabase/migrations/00002_seed_exercises.sql", import.meta.url),
+    new URL("../supabase/migrations/00002_seed_exercises.sql", import.meta.url),
     "utf8"
   );
   const legacy = [...seed.matchAll(/\('([^']+)', '[^']+', '([^']+)'\)/g)];
@@ -127,7 +127,10 @@ test("профілі використовують наявні м’язи сх�
   const svg = ["front", "back"]
     .map((view) =>
       readFileSync(
-        new URL(`../entities/exercise/ui/anatomy-assets/${view}-organized.svg`, import.meta.url),
+        new URL(
+          `../src/entities/exercise/ui/anatomy-assets/${view}-organized.svg`,
+          import.meta.url
+        ),
         "utf8"
       )
     )
@@ -155,7 +158,7 @@ test("мапа містить усі м’язи каталогу та дост�
   const mapKeys = new Set();
   for (const view of ["front", "back"]) {
     const svg = readFileSync(
-      new URL(`../entities/exercise/ui/anatomy-assets/${view}-organized.svg`, import.meta.url),
+      new URL(`../src/entities/exercise/ui/anatomy-assets/${view}-organized.svg`, import.meta.url),
       "utf8"
     );
     const paths = [...svg.matchAll(/<path\b[^>]*data-muscle-key="([^"]+)"[^>]*>/g)];
@@ -209,7 +212,7 @@ test("розгинання ніг має більший акцент на пря
 
 test("міграція містить актуальні профілі ділянок для всіх системних вправ", () => {
   const migration = readFileSync(
-    new URL("../../supabase/migrations/00032_exercise_muscle_regions.sql", import.meta.url),
+    new URL("../supabase/migrations/00032_exercise_muscle_regions.sql", import.meta.url),
     "utf8"
   );
   const rows = [
