@@ -22,7 +22,12 @@ import { AchievementsLoading } from "@/pages/achievements/index.loading";
 import AuthCallbackPage from "@/pages/auth-callback";
 import { validateCalendarSearch } from "@/pages/calendar/index.loading";
 import DashboardPage, { dashboardQueryOptions } from "@/pages/dashboard";
+import { validateExercisesSearch } from "@/pages/exercises/index.loading";
 import LoginPage from "@/pages/login";
+import {
+  validateProgramDetailSearch,
+  validateProgramsSearch,
+} from "@/pages/programs/index.loading";
 import { ProgressLoading } from "@/pages/progress/index.loading";
 import { ExerciseProgressLoading } from "@/pages/progress-exercise/index.loading";
 import type { AuthContextType } from "@/shared/auth";
@@ -138,6 +143,7 @@ const calendarRoute = createRoute({
 const exercisesRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/exercises",
+  validateSearch: validateExercisesSearch,
   component: lazyRouteComponent(() => import("@/pages/exercises")),
   pendingComponent: ExerciseLibraryLoading,
   loader: ({ context }) => {
@@ -215,21 +221,14 @@ const settingsRoute = createRoute({
 const programsRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/programs",
-  validateSearch: (
-    search: Record<string, unknown>
-  ): { fromWorkout?: string; create?: boolean } => ({
-    fromWorkout: typeof search.fromWorkout === "string" ? search.fromWorkout : undefined,
-    create: search.create === true || search.create === "true" ? true : undefined,
-  }),
+  validateSearch: validateProgramsSearch,
   component: lazyRouteComponent(() => import("@/pages/programs")),
 });
 
 const programDetailRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/programs/$id",
-  validateSearch: (search: Record<string, unknown>): { from?: "dashboard" } => ({
-    from: search.from === "dashboard" ? "dashboard" : undefined,
-  }),
+  validateSearch: validateProgramDetailSearch,
   component: lazyRouteComponent(() => import("@/pages/programs"), "ProgramDetailPage"),
 });
 

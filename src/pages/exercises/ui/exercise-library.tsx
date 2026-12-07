@@ -1,4 +1,4 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import {
   ArrowLeft,
   ArrowRight,
@@ -43,6 +43,8 @@ import {
   SelectValue,
 } from "@/shared/ui";
 
+import { type ExercisesSearch, normalizeExerciseQuery } from "../model/search";
+
 const exercisePluralRules = new Intl.PluralRules("uk-UA");
 const exerciseCountLabels = { one: "вправа", few: "вправи", many: "вправ", other: "вправ" };
 const MUSCLE_GROUPS = Object.keys(MUSCLE_GROUP_LABELS) as MuscleGroup[];
@@ -64,17 +66,36 @@ export function ExerciseLibrary({ exercises }: ExerciseLibraryProps) {
   const archiveMutation = useArchiveExercise();
   const { user } = useAuth();
   const { data: popularExerciseIds = [] } = usePopularExerciseIds();
-  const [search, setSearch] = useState("");
-  const [searchOpen, setSearchOpen] = useState(false);
+  const urlSearch = useSearch({ from: "/app/exercises" });
+  const navigate = useNavigate({ from: "/exercises" });
+  const urlQuery = urlSearch.q ?? "";
+  const searchOpen = urlSearch.search === true || Boolean(urlQuery);
+  const [searchDraft, setSearchDraft] = useState(urlQuery);
+  const [prevUrl, setPrevUrl] = useState({ query: urlQuery, open: searchOpen });
+  if (prevUrl.query !== urlQuery || prevUrl.open !== searchOpen) {
+    const wasInSync = (normalizeExerciseQuery(searchDraft) ?? "") === prevUrl.query;
+    if (wasInSync || (prevUrl.open && !searchOpen)) {
+      setSearchDraft(urlQuery);
+    }
+    setPrevUrl({ query: urlQuery, open: searchOpen });
+  }
   const searchRef = useRef<HTMLInputElement>(null);
-  const [showAll, setShowAll] = useState(false);
-  const [activeGroup, setActiveGroup] = useState<MuscleGroup | "all">("all");
-  const [activeEquipment, setActiveEquipment] = useState<string>("all");
+  const showAll = urlSearch.all === true;
+  const activeGroup: MuscleGroup | "all" = urlSearch.group ?? "all";
+  const activeEquipment = urlSearch.equipment ?? "all";
   const [detailsTarget, setDetailsTarget] = useState<ExerciseCatalogItem | null>(null);
   const [archiveTarget, setArchiveTarget] = useState<ExerciseCatalogItem | null>(null);
 
+  const updateSearch = (next: ExercisesSearch, options?: { replace?: boolean }) => {
+    void navigate({
+      search: next,
+      replace: options?.replace ?? false,
+      resetScroll: false,
+    });
+  };
+
   const filtered = useMemo(() => {
-    const normalizedSearch = search.trim().toLocaleLowerCase("uk");
+    const normalizedSearch = searchDraft.trim().toLocaleLowerCase("uk");
     return exercises.filter((exercise) => {
       const matchesSearch = [
         exercise.name,
@@ -86,7 +107,7 @@ export function ExerciseLibrary({ exercises }: ExerciseLibraryProps) {
       const matchesEquipment = activeEquipment === "all" || exercise.equipment === activeEquipment;
       return matchesSearch && matchesGroup && matchesEquipment;
     });
-  }, [activeEquipment, activeGroup, exercises, search]);
+  }, [activeEquipment, activeGroup, exercises, searchDraft]);
 
   const handleArchive = () => {
     if (!archiveTarget) return;
@@ -96,11 +117,7 @@ export function ExerciseLibrary({ exercises }: ExerciseLibraryProps) {
   };
 
   const browsingResults =
-    searchOpen ||
-    showAll ||
-    Boolean(search.trim()) ||
-    activeGroup !== "all" ||
-    activeEquipment !== "all";
+    searchOpen || showAll || activeGroup !== "all" || activeEquipment !== "all";
   const groupCounts = useMemo(() => {
     const counts = new Map<string, number>();
     for (const exercise of exercises) {
@@ -120,16 +137,29 @@ export function ExerciseLibrary({ exercises }: ExerciseLibraryProps) {
       .slice(0, 3);
   }, [exercises, popularExerciseIds]);
   const resetFilters = () => {
-    setSearch("");
-    setSearchOpen(false);
-    setActiveGroup("all");
-    setActiveEquipment("all");
-    setShowAll(false);
+    setSearchDraft("");
+    updateSearch({}, { replace: true });
     window.scrollTo({ top: 0 });
   };
   const openSearch = () => {
-    setSearchOpen(true);
+    if (!searchOpen) {
+      updateSearch({ ...urlSearch, search: true });
+    }
     window.requestAnimationFrame(() => searchRef.current?.focus());
+  };
+  const closeSearch = () => {
+    setSearchDraft("");
+    const { group, equipment, all } = urlSearch;
+    updateSearch({ group, equipment, all }, { replace: true });
+  };
+  const handleSearchChange = (value: string) => {
+    const normalized = normalizeExerciseQuery(value);
+    setSearchDraft(value);
+    updateSearch({ ...urlSearch, search: true, q: normalized }, { replace: searchOpen });
+  };
+  const enterBrowse = (next: ExercisesSearch) => {
+    updateSearch(next);
+    window.scrollTo({ top: 0 });
   };
   const renderExercise = (exercise: ExerciseCatalogItem) => {
     const primaryMuscles = exercise.muscles
@@ -258,9 +288,11 @@ export function ExerciseLibrary({ exercises }: ExerciseLibraryProps) {
                 id="exercise-search"
                 type="search"
                 placeholder="Пошук вправ або м’язів"
-                value={search}
-                onFocus={() => setSearchOpen(true)}
-                onChange={(event) => setSearch(event.target.value)}
+                value={searchDraft}
+                onFocus={() => {
+                  if (!searchOpen) updateSearch({ ...urlSearch, search: true });
+                }}
+                onChange={(event) => handleSearchChange(event.target.value)}
                 className="h-12 rounded-full pl-12"
               />
             </div>
@@ -270,10 +302,7 @@ export function ExerciseLibrary({ exercises }: ExerciseLibraryProps) {
               variant="secondary"
               size="icon-lg"
               className="rounded-full"
-              onClick={() => {
-                setSearch("");
-                setSearchOpen(false);
-              }}
+              onClick={closeSearch}
               aria-label="Закрити пошук"
             >
               <X />
@@ -293,14 +322,7 @@ export function ExerciseLibrary({ exercises }: ExerciseLibraryProps) {
                   </h2>
                   <p className="text-muted-foreground text-xs">Ті, які ти виконуєш найчастіше</p>
                 </div>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => {
-                    setShowAll(true);
-                    window.scrollTo({ top: 0 });
-                  }}
-                >
+                <Button variant="ghost" size="sm" onClick={() => enterBrowse({ all: true })}>
                   Усі <ArrowRight data-icon="inline-end" />
                 </Button>
               </div>
@@ -321,11 +343,7 @@ export function ExerciseLibrary({ exercises }: ExerciseLibraryProps) {
                   <button
                     key={group}
                     type="button"
-                    onClick={() => {
-                      setActiveGroup(group);
-                      setShowAll(true);
-                      window.scrollTo({ top: 0 });
-                    }}
+                    onClick={() => enterBrowse({ group })}
                     className="bg-secondary hover:bg-accent focus-visible:ring-ring relative flex min-h-28 min-w-0 flex-col items-start justify-end overflow-hidden rounded-2xl p-4 text-left outline-none focus-visible:ring-2"
                   >
                     <div
@@ -360,25 +378,14 @@ export function ExerciseLibrary({ exercises }: ExerciseLibraryProps) {
                 <Button
                   key={equipment}
                   variant="secondary"
-                  onClick={() => {
-                    setActiveEquipment(equipment);
-                    setShowAll(true);
-                    window.scrollTo({ top: 0 });
-                  }}
+                  onClick={() => enterBrowse({ equipment })}
                 >
                   {EQUIPMENT_LABELS[equipment]}
                 </Button>
               ))}
             </div>
           </section>
-          <Button
-            variant="outline"
-            className="w-full"
-            onClick={() => {
-              setShowAll(true);
-              window.scrollTo({ top: 0 });
-            }}
-          >
+          <Button variant="outline" className="w-full" onClick={() => enterBrowse({ all: true })}>
             Переглянути всі вправи <ArrowRight data-icon="inline-end" />
           </Button>
         </div>
@@ -389,8 +396,23 @@ export function ExerciseLibrary({ exercises }: ExerciseLibraryProps) {
               items={GROUP_SELECT_ITEMS}
               value={activeGroup}
               onValueChange={(value) => {
-                if (value && (value === "all" || MUSCLE_GROUPS.includes(value as MuscleGroup)))
-                  setActiveGroup(value as MuscleGroup | "all");
+                if (value && (value === "all" || MUSCLE_GROUPS.includes(value as MuscleGroup))) {
+                  const nextGroup = value === "all" ? undefined : (value as MuscleGroup);
+                  const nextEquipment = urlSearch.equipment;
+                  updateSearch(
+                    {
+                      ...urlSearch,
+                      group: nextGroup,
+                      all:
+                        !nextGroup && !nextEquipment
+                          ? searchOpen
+                            ? urlSearch.all
+                            : true
+                          : undefined,
+                    },
+                    { replace: true }
+                  );
+                }
               }}
             >
               <SelectTrigger
@@ -414,7 +436,23 @@ export function ExerciseLibrary({ exercises }: ExerciseLibraryProps) {
               items={EQUIPMENT_SELECT_ITEMS}
               value={activeEquipment}
               onValueChange={(value) => {
-                if (value) setActiveEquipment(value);
+                if (value && (value === "all" || Object.hasOwn(EQUIPMENT_LABELS, value))) {
+                  const nextEquipment = value === "all" ? undefined : value;
+                  const nextGroup = urlSearch.group;
+                  updateSearch(
+                    {
+                      ...urlSearch,
+                      equipment: nextEquipment,
+                      all:
+                        !nextGroup && !nextEquipment
+                          ? searchOpen
+                            ? urlSearch.all
+                            : true
+                          : undefined,
+                    },
+                    { replace: true }
+                  );
+                }
               }}
             >
               <SelectTrigger

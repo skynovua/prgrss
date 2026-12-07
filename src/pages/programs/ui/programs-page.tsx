@@ -40,9 +40,8 @@ import { ProgramEditor } from "./program-editor";
 export default function ProgramsPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const { fromWorkout, create } = useSearch({ from: "/app/programs" });
+  const { fromWorkout, create, edit } = useSearch({ from: "/app/programs" });
   const queryClient = useQueryClient();
-  const [editor, setEditor] = useState<Program | "new" | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Program | null>(null);
   const source = useWorkoutDetail(fromWorkout);
   const programs = usePrograms();
@@ -72,8 +71,13 @@ export default function ProgramsPage() {
     onError: (error) => toast.error("Не вдалося видалити шаблон", { description: error.message }),
   });
   const closeEditor = () => {
-    setEditor(null);
-    if (fromWorkout || create) void navigate({ to: "/programs", search: {} });
+    void navigate({ to: "/programs", search: {}, replace: true });
+  };
+  const openCreateEditor = () => {
+    void navigate({ to: "/programs", search: { create: true } });
+  };
+  const openEditEditor = (program: Program) => {
+    void navigate({ to: "/programs", search: { edit: program.id } });
   };
 
   if (fromWorkout) {
@@ -103,22 +107,46 @@ export default function ProgramsPage() {
       />
     );
   }
-  const currentEditor = editor ?? (create ? "new" : null);
-  if (currentEditor)
+  if (edit) {
+    if (programs.isPending && programs.fetchStatus !== "paused")
+      return (
+        <div className="flex flex-col gap-4 p-5" aria-label="Завантажуємо шаблон" role="status">
+          <Skeleton className="h-8 w-48" />
+          <Skeleton className="h-40 w-full" />
+        </div>
+      );
+    if (!programs.data)
+      return <PageError title="Шаблон не завантажився" onRetry={() => void programs.refetch()} />;
+    const editingProgram = programs.data.find((item) => item.id === edit);
+    if (!editingProgram)
+      return (
+        <div className="flex flex-col gap-4 p-5">
+          <PageError title="Шаблон не знайдено" description="Його видалено або він недоступний." />
+          <Link to="/programs" search={{}} className="text-primary text-sm underline">
+            До шаблонів
+          </Link>
+        </div>
+      );
     return (
       <ProgramEditor
-        key={currentEditor === "new" ? "new" : currentEditor.id}
-        editing={currentEditor !== "new"}
-        initialName={currentEditor === "new" ? "" : currentEditor.name}
-        initialExercises={currentEditor === "new" ? [] : currentEditor.exercises}
+        key={editingProgram.id}
+        editing
+        initialName={editingProgram.name}
+        initialExercises={editingProgram.exercises}
         saving={save.isPending}
-        onSave={(name, exercises) =>
-          save.mutateAsync({
-            name,
-            exercises,
-            id: currentEditor === "new" ? undefined : currentEditor.id,
-          })
-        }
+        onSave={(name, exercises) => save.mutateAsync({ name, exercises, id: editingProgram.id })}
+        onBack={closeEditor}
+      />
+    );
+  }
+  if (create)
+    return (
+      <ProgramEditor
+        key="new"
+        initialName=""
+        initialExercises={[]}
+        saving={save.isPending}
+        onSave={(name, exercises) => save.mutateAsync({ name, exercises })}
         onBack={closeEditor}
       />
     );
@@ -131,7 +159,7 @@ export default function ProgramsPage() {
           size="icon"
           variant="secondary"
           aria-label="Створити шаблон"
-          onClick={() => setEditor("new")}
+          onClick={openCreateEditor}
         >
           <Plus />
         </Button>
@@ -155,7 +183,7 @@ export default function ProgramsPage() {
             <EmptyTitle>Поки немає шаблонів</EmptyTitle>
             <EmptyDescription>Створи шаблон, щоб швидше починати тренування.</EmptyDescription>
           </EmptyHeader>
-          <Button variant="primary" onClick={() => setEditor("new")}>
+          <Button variant="primary" onClick={openCreateEditor}>
             <Plus data-icon="inline-start" /> Створити шаблон
           </Button>
         </Empty>
@@ -191,7 +219,7 @@ export default function ProgramsPage() {
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
                     <DropdownMenuGroup>
-                      <DropdownMenuItem onClick={() => setEditor(program)}>
+                      <DropdownMenuItem onClick={() => openEditEditor(program)}>
                         <Pencil /> Редагувати
                       </DropdownMenuItem>
                       <DropdownMenuSeparator />

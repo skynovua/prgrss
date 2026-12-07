@@ -16,12 +16,12 @@ import { ProgramMuscles, ProgramMusclesLoading } from "./program-muscles";
 
 export default function ProgramDetailPage() {
   const { id } = useParams({ from: "/app/programs/$id" });
-  const { from } = useSearch({ from: "/app/programs/$id" });
+  const { from, edit } = useSearch({ from: "/app/programs/$id" });
   const navigate = useNavigate();
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const programs = usePrograms();
-  const [editing, setEditing] = useState(false);
+  const editing = edit === true;
   const [detailsTarget, setDetailsTarget] = useState<ExerciseData | null>(null);
   const program = programs.data?.find((item) => item.id === id);
   const catalog = useExercises({ enabled: Boolean(program?.exercises.length) });
@@ -61,7 +61,9 @@ export default function ProgramDetailPage() {
         initialExercises={program.exercises}
         saving={save.isPending}
         onSave={(name, exercises) => save.mutateAsync({ name, exercises })}
-        onBack={() => setEditing(false)}
+        onBack={() =>
+          void navigate({ to: "/programs/$id", params: { id }, search: { from }, replace: true })
+        }
       />
     );
 
@@ -85,7 +87,9 @@ export default function ProgramDetailPage() {
           variant="ghost"
           size="icon"
           aria-label="Редагувати шаблон"
-          onClick={() => setEditing(true)}
+          onClick={() =>
+            void navigate({ to: "/programs/$id", params: { id }, search: { from, edit: true } })
+          }
         >
           <Pencil />
         </Button>
