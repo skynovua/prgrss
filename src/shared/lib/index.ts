@@ -1,4 +1,4 @@
-export * from "./utils";
-export * from "./calc/calc";
 export * from "./calendar";
 export { useOnline } from "./use-online";
+export { useTodayKey } from "./use-today-key";
+export * from "./utils";

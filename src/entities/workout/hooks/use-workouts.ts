@@ -1,28 +1,55 @@
-import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  type QueryClient,
+  queryOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { toast } from "sonner";
 
-import type { WorkoutExercise } from "@/entities/workout";
+import { withQueryTimeout } from "@/shared/api";
+
+import { toWorkoutOperationError } from "../api/workout-rpc";
 import {
-  deleteSetFromWorkout,
   deleteWorkout,
   fetchPreviousSets,
   fetchWorkoutDetail,
   updateWorkout,
-} from "@/entities/workout";
-import { toWorkoutOperationError } from "@/entities/workout";
-import { withQueryTimeout } from "@/shared/api";
+} from "../api/workouts";
+import type { WorkoutExercise } from "../model/types";
+
+export function invalidateWorkoutQueries(
+  queryClient: QueryClient,
+  options: { includeWorkoutDetail?: boolean; workoutId?: string } = {}
+) {
+  const keys: readonly (readonly unknown[])[] = [
+    ["dashboard"],
+    ["calendar"],
+    ["achievements"],
+    ["previousSets"],
+    ["progress"],
+    ["exercise", "popular"],
+    ...(options.workoutId
+      ? [["workout", options.workoutId]]
+      : options.includeWorkoutDetail
+        ? [["workout"]]
+        : []),
+  ];
+
+  return Promise.all(keys.map((queryKey) => queryClient.invalidateQueries({ queryKey })));
+}
 
 export function useWorkoutDetail(id: string | undefined) {
   return useQuery({
     queryKey: ["workout", id],
-    queryFn: () => withQueryTimeout(() => fetchWorkoutDetail(id!)),
+    queryFn: ({ signal }) => withQueryTimeout((s) => fetchWorkoutDetail(id!, s), undefined, signal),
     enabled: !!id,
   });
 }
 
 export const previousSetsQueryOptions = queryOptions({
   queryKey: ["previousSets"],
-  queryFn: () => withQueryTimeout(fetchPreviousSets),
+  queryFn: ({ signal }) => withQueryTimeout(fetchPreviousSets, undefined, signal),
 });
 
 export function usePreviousSets() {
@@ -34,31 +61,13 @@ export function useDeleteWorkout() {
 
   return useMutation({
     mutationFn: deleteWorkout,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
-      queryClient.invalidateQueries({ queryKey: ["calendar"] });
+    onSuccess: (_data, workoutId) => {
+      void invalidateWorkoutQueries(queryClient, { workoutId });
     },
     onError: (err) => {
       const mappedError = toWorkoutOperationError(err, "delete");
       toast.error("Не вдалося видалити тренування", {
         description: mappedError.message,
-      });
-    },
-  });
-}
-
-export function useDeleteSet() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: deleteSetFromWorkout,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
-      queryClient.invalidateQueries({ queryKey: ["calendar"] });
-    },
-    onError: (err) => {
-      toast.error("Не вдалося видалити підхід", {
-        description: err instanceof Error ? err.message : "Спробуйте ще раз",
       });
     },
   });
@@ -79,12 +88,8 @@ export function useUpdateWorkout() {
       notes?: string | null;
       name?: string;
     }) => updateWorkout(workoutId, exercises, notes, name),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
-      queryClient.invalidateQueries({ queryKey: ["calendar"] });
-      queryClient.invalidateQueries({ queryKey: ["workout"] });
-      queryClient.invalidateQueries({ queryKey: ["previousSets"] });
-      queryClient.invalidateQueries({ queryKey: ["progress"] });
+    onSuccess: (_data, variables) => {
+      void invalidateWorkoutQueries(queryClient, { workoutId: variables.workoutId });
     },
     onError: (err) => {
       const mappedError = toWorkoutOperationError(err, "update");

@@ -43,6 +43,16 @@ import { ExerciseDetailsDialog } from "./exercise-details-dialog";
 
 const exercisePluralRules = new Intl.PluralRules("uk-UA");
 const exerciseCountLabels = { one: "вправа", few: "вправи", many: "вправ", other: "вправ" };
+const MUSCLE_GROUPS = Object.keys(MUSCLE_GROUP_LABELS) as MuscleGroup[];
+const EQUIPMENT_KEYS = Object.keys(EQUIPMENT_LABELS);
+const GROUP_SELECT_ITEMS = [
+  { value: "all", label: "Усі групи м’язів" },
+  ...MUSCLE_GROUPS.map((group) => ({ value: group, label: MUSCLE_GROUP_LABELS[group] })),
+];
+const EQUIPMENT_SELECT_ITEMS = [
+  { value: "all", label: "Усе обладнання" },
+  ...EQUIPMENT_KEYS.map((equipment) => ({ value: equipment, label: EQUIPMENT_LABELS[equipment] })),
+];
 
 interface ExerciseLibraryProps {
   exercises: ExerciseCatalogItem[];
@@ -83,21 +93,30 @@ export function ExerciseLibrary({ exercises }: ExerciseLibraryProps) {
     });
   };
 
-  const muscleGroups = Object.keys(MUSCLE_GROUP_LABELS) as MuscleGroup[];
-  const equipmentKeys = Object.keys(EQUIPMENT_LABELS);
   const browsingResults =
     searchOpen ||
     showAll ||
     Boolean(search.trim()) ||
     activeGroup !== "all" ||
     activeEquipment !== "all";
-  const exerciseById = new Map(exercises.map((exercise) => [exercise.id, exercise]));
-  const popularExercises = popularExerciseIds
-    .flatMap((id) => {
-      const exercise = exerciseById.get(id);
-      return exercise ? [exercise] : [];
-    })
-    .slice(0, 3);
+  const groupCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const exercise of exercises) {
+      if (exercise.muscle_group) {
+        counts.set(exercise.muscle_group, (counts.get(exercise.muscle_group) ?? 0) + 1);
+      }
+    }
+    return counts;
+  }, [exercises]);
+  const popularExercises = useMemo(() => {
+    const exerciseById = new Map(exercises.map((exercise) => [exercise.id, exercise]));
+    return popularExerciseIds
+      .flatMap((id) => {
+        const exercise = exerciseById.get(id);
+        return exercise ? [exercise] : [];
+      })
+      .slice(0, 3);
+  }, [exercises, popularExerciseIds]);
   const resetFilters = () => {
     setSearch("");
     setSearchOpen(false);
@@ -161,10 +180,6 @@ export function ExerciseLibrary({ exercises }: ExerciseLibraryProps) {
       </div>
     );
   };
-  const equipmentItems = equipmentKeys.map((equipment) => ({
-    value: equipment,
-    label: EQUIPMENT_LABELS[equipment],
-  }));
 
   return (
     <div className="flex flex-1 flex-col gap-5 px-5 pb-6 md:px-8">
@@ -298,10 +313,8 @@ export function ExerciseLibrary({ exercises }: ExerciseLibraryProps) {
               <p className="text-muted-foreground text-sm">Обери, що хочеш тренувати</p>
             </div>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-              {muscleGroups.map((group) => {
-                const count = exercises.filter(
-                  (exercise) => exercise.muscle_group === group
-                ).length;
+              {MUSCLE_GROUPS.map((group) => {
+                const count = groupCounts.get(group) ?? 0;
                 return (
                   <button
                     key={group}
@@ -341,7 +354,7 @@ export function ExerciseLibrary({ exercises }: ExerciseLibraryProps) {
               <p className="text-muted-foreground text-sm">Знайди вправи під свій простір</p>
             </div>
             <div className="flex flex-wrap gap-2">
-              {equipmentKeys.map((equipment) => (
+              {EQUIPMENT_KEYS.map((equipment) => (
                 <Button
                   key={equipment}
                   variant="secondary"
@@ -371,16 +384,10 @@ export function ExerciseLibrary({ exercises }: ExerciseLibraryProps) {
         <div className="flex flex-col gap-4">
           <div className="grid grid-cols-2 gap-2">
             <Select
-              items={[
-                { value: "all", label: "Усі групи м’язів" },
-                ...muscleGroups.map((group) => ({
-                  value: group,
-                  label: MUSCLE_GROUP_LABELS[group],
-                })),
-              ]}
+              items={GROUP_SELECT_ITEMS}
               value={activeGroup}
               onValueChange={(value) => {
-                if (value && (value === "all" || muscleGroups.includes(value as MuscleGroup)))
+                if (value && (value === "all" || MUSCLE_GROUPS.includes(value as MuscleGroup)))
                   setActiveGroup(value as MuscleGroup | "all");
               }}
             >
@@ -393,7 +400,7 @@ export function ExerciseLibrary({ exercises }: ExerciseLibraryProps) {
               <SelectContent>
                 <SelectGroup>
                   <SelectItem value="all">Усі групи м’язів</SelectItem>
-                  {muscleGroups.map((group) => (
+                  {MUSCLE_GROUPS.map((group) => (
                     <SelectItem key={group} value={group}>
                       {MUSCLE_GROUP_LABELS[group]}
                     </SelectItem>
@@ -402,7 +409,7 @@ export function ExerciseLibrary({ exercises }: ExerciseLibraryProps) {
               </SelectContent>
             </Select>
             <Select
-              items={[{ value: "all", label: "Усе обладнання" }, ...equipmentItems]}
+              items={EQUIPMENT_SELECT_ITEMS}
               value={activeEquipment}
               onValueChange={(value) => {
                 if (value) setActiveEquipment(value);
@@ -417,7 +424,7 @@ export function ExerciseLibrary({ exercises }: ExerciseLibraryProps) {
               <SelectContent>
                 <SelectGroup>
                   <SelectItem value="all">Усе обладнання</SelectItem>
-                  {equipmentKeys.map((equipment) => (
+                  {EQUIPMENT_KEYS.map((equipment) => (
                     <SelectItem key={equipment} value={equipment}>
                       {EQUIPMENT_LABELS[equipment]}
                     </SelectItem>

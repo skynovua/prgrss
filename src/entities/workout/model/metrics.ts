@@ -1,9 +1,13 @@
-import type { Exercise, LocalSet, SetData, WorkoutExercise } from "@/entities/workout";
-
+import type { Exercise, LocalSet, SetData, WorkoutExercise } from "./types";
 import { isSetValid } from "./workout-logging";
 
 type ExerciseWithEquipment = Pick<Exercise, "equipment"> | null | undefined;
 type WeightedSet = Pick<LocalSet, "weight" | "reps"> | Pick<SetData, "weight" | "reps">;
+
+export function calc1RM(weight: number, reps: number): number {
+  if (weight <= 0 || reps <= 0) return 0;
+  return reps === 1 ? weight : weight * (1 + reps / 30);
+}
 
 export function usesDoubleWeight(exercise: ExerciseWithEquipment): boolean {
   return exercise?.equipment === "dumbbell";

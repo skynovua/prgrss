@@ -33,9 +33,10 @@ export function RestTimer({ open, clock, dispatch, aboveSaveButton = false }: Re
   const notifiedDeadline = useRef<number | null>(null);
   const seconds = clock ? Math.min(clock.remainingSeconds, getRestSeconds(clock, now)) : 0;
   const running = clock?.endsAt != null;
+  const shouldTick = running && seconds > 0;
 
   useEffect(() => {
-    if (!clock?.endsAt) return;
+    if (!shouldTick) return;
     const update = () => setNow(Date.now());
     const interval = window.setInterval(update, 250);
     window.addEventListener("focus", update);
@@ -45,7 +46,7 @@ export function RestTimer({ open, clock, dispatch, aboveSaveButton = false }: Re
       window.removeEventListener("focus", update);
       document.removeEventListener("visibilitychange", update);
     };
-  }, [clock?.endsAt]);
+  }, [shouldTick, clock?.endsAt]);
 
   useEffect(() => {
     if (!clock?.endsAt || seconds > 0 || notifiedDeadline.current === clock.endsAt) return;

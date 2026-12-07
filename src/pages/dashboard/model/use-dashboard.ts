@@ -1,11 +1,12 @@
 import { queryOptions, useQuery } from "@tanstack/react-query";
 
-import { fetchDashboardData } from "@/pages/dashboard/api/dashboard";
 import { withQueryTimeout } from "@/shared/api";
+
+import { fetchDashboardData } from "../api/dashboard";
 
 export const dashboardQueryOptions = queryOptions({
   queryKey: ["dashboard"],
-  queryFn: () => withQueryTimeout(fetchDashboardData),
+  queryFn: ({ signal }) => withQueryTimeout(fetchDashboardData, undefined, signal),
 });
 
 export function useDashboard() {

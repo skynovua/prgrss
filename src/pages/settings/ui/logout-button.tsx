@@ -4,8 +4,7 @@ import { type ComponentProps, useState } from "react";
 
 import { createClient } from "@/shared/api";
 import { cn } from "@/shared/lib";
-import { Button } from "@/shared/ui";
-import { ConfirmDialog } from "@/shared/ui";
+import { Button, ConfirmDialog } from "@/shared/ui";
 
 interface LogoutButtonProps {
   className?: string;
@@ -24,16 +23,16 @@ export function LogoutButton({ className, variant = "destructive" }: LogoutButto
       setLoading(true);
       setError(null);
 
-      const { error } = await supabase.auth.signOut();
-      if (error) {
-        setError("Не вдалося вийти з акаунту.");
+      const { error: signOutError } = await supabase.auth.signOut();
+      if (signOutError) {
+        setError("Не вдалося вийти з акаунта.");
         setLoading(false);
         return;
       }
 
       navigate({ to: "/login" });
     } catch {
-      setError("Не вдалося вийти з акаунту.");
+      setError("Не вдалося вийти з акаунта.");
       setLoading(false);
     }
   };
@@ -51,7 +50,7 @@ export function LogoutButton({ className, variant = "destructive" }: LogoutButto
         ) : (
           <LogOut data-icon="inline-start" />
         )}
-        Вийти з акаунту
+        Вийти з акаунта
       </Button>
 
       {error && <p className="text-destructive text-sm">{error}</p>}
@@ -59,8 +58,8 @@ export function LogoutButton({ className, variant = "destructive" }: LogoutButto
       <ConfirmDialog
         open={confirmOpen}
         onOpenChange={setConfirmOpen}
-        title="Вийти з акаунту?"
-        description="Ви впевнені, що хочете вийти? Незбережені дані можуть бути втрачені."
+        title="Вийти з акаунта?"
+        description="Незбережені дані на цьому пристрої можуть бути втрачені."
         confirmText="Вийти"
         isDestructive
         isLoading={loading}

@@ -12,8 +12,14 @@ const admin = createClient(supabaseUrl, serviceRoleKey, {
   auth: { persistSession: false, autoRefreshToken: false },
 });
 
+const allowedOrigins = (Deno.env.get("ALLOWED_ORIGINS") ?? "")
+  .split(",")
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+
 Deno.serve(
   createDeleteAccountHandler({
+    allowedOrigins,
     async getUserId(authorization) {
       const client = createClient(supabaseUrl, anonKey, {
         global: { headers: { Authorization: authorization } },

@@ -3,14 +3,15 @@ import { useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useReducer, useRef } from "react";
 import { toast } from "sonner";
 
-import type { Exercise, PreviousSetsMap, SavedWorkoutContext } from "@/entities/workout";
-import { toWorkoutOperationError } from "@/entities/workout";
 import { useAuth } from "@/shared/auth";
 
+import { toWorkoutOperationError } from "../api/workout-rpc";
+import { invalidateWorkoutQueries } from "../hooks/use-workouts";
 import { getExerciseLogPreferences } from "./exercise-log-preferences";
 import { getWorkoutVolume } from "./metrics";
 import { finishWorkout } from "./persistence";
 import { createInitialState, workoutReducer } from "./reducer";
+import type { Exercise, PreviousSetsMap, SavedWorkoutContext } from "./types";
 import {
   clearActiveWorkoutDraft,
   restoreActiveWorkoutDraft,
@@ -126,11 +127,7 @@ export function useWorkout(
         });
       }
 
-      await queryClient.invalidateQueries({ queryKey: ["dashboard"] });
-      await queryClient.invalidateQueries({ queryKey: ["calendar"] });
-      await queryClient.invalidateQueries({ queryKey: ["achievements"] });
-      await queryClient.invalidateQueries({ queryKey: ["previousSets"] });
-      await queryClient.invalidateQueries({ queryKey: ["progress"] });
+      await invalidateWorkoutQueries(queryClient, { workoutId });
 
       if (
         !onWorkoutSaved?.({

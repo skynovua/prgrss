@@ -1,12 +1,7 @@
 import { Check, Plus, Search } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 
-import {
-  EQUIPMENT_LABELS,
-  type Exercise,
-  MUSCLE_GROUP_LABELS,
-  type MuscleGroup,
-} from "@/entities/workout";
+import { EQUIPMENT_LABELS, MUSCLE_GROUP_LABELS, type MuscleGroup } from "@/shared/config";
 import { cn } from "@/shared/lib";
 import {
   Button,
@@ -24,6 +19,18 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/shared/ui";
+
+import type { Exercise } from "../model/types";
+
+const GROUP_OPTIONS = [
+  { value: "all", label: "Усі групи м’язів" },
+  ...Object.entries(MUSCLE_GROUP_LABELS).map(([value, label]) => ({ value, label })),
+];
+
+const EQUIPMENT_OPTIONS = [
+  { value: "all", label: "Усе обладнання" },
+  ...Object.entries(EQUIPMENT_LABELS).map(([value, label]) => ({ value, label })),
+];
 
 interface ExercisePickerProps {
   exercises: Exercise[];
@@ -75,6 +82,8 @@ export function ExercisePicker({
     );
   };
 
+  const selectedIdSet = useMemo(() => new Set(selectedIds), [selectedIds]);
+
   const addSelected = () => {
     const byId = new Map(exercises.map((exercise) => [exercise.id, exercise]));
     const selected = selectedIds.flatMap((id) => {
@@ -85,15 +94,6 @@ export function ExercisePicker({
     onSelect(selected);
     handleOpenChange(false);
   };
-
-  const groups = [
-    { value: "all", label: "Усі групи м’язів" },
-    ...Object.entries(MUSCLE_GROUP_LABELS).map(([value, label]) => ({ value, label })),
-  ];
-  const equipmentOptions = [
-    { value: "all", label: "Усе обладнання" },
-    ...Object.entries(EQUIPMENT_LABELS).map(([value, label]) => ({ value, label })),
-  ];
 
   return (
     <Drawer open={open} onOpenChange={handleOpenChange} shouldScaleBackground={false} handleOnly>
@@ -142,7 +142,7 @@ export function ExercisePicker({
             </div>
             <div className="grid grid-cols-2 gap-2">
               <Select
-                items={groups}
+                items={GROUP_OPTIONS}
                 value={activeGroup}
                 onValueChange={(value) => {
                   if (value && (value === "all" || value in MUSCLE_GROUP_LABELS)) {
@@ -155,7 +155,7 @@ export function ExercisePicker({
                 </SelectTrigger>
                 <SelectContent portalContainer={drawerContentRef}>
                   <SelectGroup>
-                    {groups.map((group) => (
+                    {GROUP_OPTIONS.map((group) => (
                       <SelectItem key={group.value} value={group.value}>
                         {group.label}
                       </SelectItem>
@@ -164,7 +164,7 @@ export function ExercisePicker({
                 </SelectContent>
               </Select>
               <Select
-                items={equipmentOptions}
+                items={EQUIPMENT_OPTIONS}
                 value={equipment}
                 onValueChange={(value) => value && setEquipment(value)}
               >
@@ -173,7 +173,7 @@ export function ExercisePicker({
                 </SelectTrigger>
                 <SelectContent portalContainer={drawerContentRef}>
                   <SelectGroup>
-                    {equipmentOptions.map((item) => (
+                    {EQUIPMENT_OPTIONS.map((item) => (
                       <SelectItem key={item.value} value={item.value}>
                         {item.label}
                       </SelectItem>
@@ -191,7 +191,7 @@ export function ExercisePicker({
           >
             <div className="flex flex-col gap-1 pb-4">
               {filtered.map((exercise) => {
-                const selected = selectedIds.includes(exercise.id);
+                const selected = selectedIdSet.has(exercise.id);
                 const description = [
                   exercise.muscle_group &&
                     MUSCLE_GROUP_LABELS[exercise.muscle_group as MuscleGroup],

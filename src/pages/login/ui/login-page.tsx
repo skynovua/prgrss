@@ -42,7 +42,13 @@ export default function LoginPage() {
   const [showInstall, setShowInstall] = useState(false);
 
   useEffect(() => {
-    if (!isStandalone() && !localStorage.getItem("pwa-banner-dismissed")) {
+    let dismissed = false;
+    try {
+      dismissed = Boolean(localStorage.getItem("pwa-banner-dismissed"));
+    } catch {
+      dismissed = false;
+    }
+    if (!isStandalone() && !dismissed) {
       const timer = setTimeout(() => setShowInstall(true), 1500);
       return () => clearTimeout(timer);
     }
@@ -134,7 +140,7 @@ export default function LoginPage() {
           </div>
 
           <p className="text-muted-foreground text-xs leading-5">
-            Входячи, ви погоджуєтесь з умовами використання
+            Входячи, ти погоджуєшся з умовами використання
           </p>
         </div>
       </div>
@@ -156,7 +162,11 @@ export default function LoginPage() {
               aria-label="Закрити пропозицію встановлення"
               onClick={() => {
                 setShowInstall(false);
-                localStorage.setItem("pwa-banner-dismissed", "1");
+                try {
+                  localStorage.setItem("pwa-banner-dismissed", "1");
+                } catch {
+                  // Ігноруємо обмеження доступу до browser storage.
+                }
               }}
               className="text-muted-foreground hover:text-foreground ml-auto shrink-0 p-1"
             >

@@ -1,4 +1,23 @@
-import type { ExerciseProgressData, ExerciseProgressPoint } from "../api/stats";
+import type { ExerciseProgressData, ExerciseProgressPoint, Period } from "../api/stats";
+
+const numberFormatter = new Intl.NumberFormat("uk-UA", { maximumFractionDigits: 1 });
+
+export const PROGRESS_PERIODS: { value: Period; label: string }[] = [
+  { value: "7d", label: "7 днів" },
+  { value: "30d", label: "30 днів" },
+  { value: "90d", label: "90 днів" },
+  { value: "all", label: "Весь час" },
+];
+
+export function formatProgressNumber(value: number) {
+  return numberFormatter.format(value);
+}
+
+export function formatProgressVolume(value: number) {
+  return value >= 1000
+    ? `${formatProgressNumber(value / 1000)} т`
+    : `${formatProgressNumber(value)} кг`;
+}
 
 export type ExerciseMetric = keyof Pick<
   ExerciseProgressPoint,

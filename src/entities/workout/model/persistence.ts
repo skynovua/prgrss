@@ -1,7 +1,7 @@
-import type { WorkoutExercise } from "@/entities/workout";
-import { buildSaveWorkoutPayload, toWorkoutOperationError } from "@/entities/workout";
 import { createClient, withQueryTimeout } from "@/shared/api";
 
+import { buildSaveWorkoutPayload, toWorkoutOperationError } from "../api/workout-rpc";
+import type { WorkoutExercise } from "./types";
 import { clearActiveWorkoutDraft } from "./workout-draft";
 
 interface FinishResult {

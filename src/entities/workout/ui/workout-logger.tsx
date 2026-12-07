@@ -1,8 +1,6 @@
-import NumberFlow, { NumberFlowGroup } from "@number-flow/react";
 import { Dumbbell, Ellipsis, Flag, Layers3, Plus, Settings2, Timer, X } from "lucide-react";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useState } from "react";
 
-import { useProfile, useUpdateProfile } from "@/entities/profile";
 import {
   Button,
   ConfirmDialog,
@@ -23,6 +21,7 @@ import {
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
+  PageHeader,
   Switch,
 } from "@/shared/ui";
 
@@ -35,44 +34,30 @@ import type {
   WorkoutProgramSource,
 } from "../model/types";
 import { useWorkout } from "../model/use-workout";
+import { formatElapsedDuration, getElapsedSeconds } from "../model/workout-duration";
 import { getWorkoutReview } from "../model/workout-logging";
 import { ExercisePicker } from "./exercise-picker";
 import { RestTimer } from "./rest-timer";
+import { WorkoutDurationDisplay } from "./workout-duration-display";
 import { WorkoutExerciseList } from "./workout-exercise-list";
 import { WorkoutFinishDialog } from "./workout-finish-dialog";
 
+const volumeFormatter = new Intl.NumberFormat("uk-UA", { maximumFractionDigits: 1 });
+
 function WorkoutDurationTimer({ startedAt }: { startedAt: string }) {
   const [now, setNow] = useState(() => Date.now());
-  const seconds = Math.max(0, Math.floor((now - new Date(startedAt).getTime()) / 1000));
-  const hours = Math.floor(seconds / 3600);
-  const minutes = Math.floor((seconds % 3600) / 60);
-  const remainingSeconds = seconds % 60;
+  const seconds = getElapsedSeconds(startedAt, now);
+
   useEffect(() => {
     const interval = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(interval);
   }, []);
+
   return (
-    <NumberFlowGroup>
-      <span
-        className="inline-flex items-baseline font-medium tabular-nums"
-        aria-label={`Тривалість ${hours > 0 ? `${hours}:` : ""}${String(minutes).padStart(2, "0")}:${String(remainingSeconds).padStart(2, "0")}`}
-      >
-        {hours > 0 && <NumberFlow trend={1} value={hours} />}
-        <NumberFlow
-          prefix={hours > 0 ? ":" : ""}
-          trend={1}
-          value={minutes}
-          format={{ minimumIntegerDigits: 2 }}
-        />
-        <NumberFlow
-          prefix=":"
-          trend={1}
-          value={remainingSeconds}
-          digits={{ 1: { max: 5 } }}
-          format={{ minimumIntegerDigits: 2 }}
-        />
-      </span>
-    </NumberFlowGroup>
+    <WorkoutDurationDisplay
+      seconds={seconds}
+      ariaLabel={`Тривалість ${formatElapsedDuration(seconds)}`}
+    />
   );
 }
 
@@ -82,6 +67,12 @@ interface WorkoutLoggerProps {
   onRetryExercises: () => void;
   previousSets?: PreviousSetsMap;
   historyUnavailable?: boolean;
+  autoRestTimer?: boolean;
+  profileLoading?: boolean;
+  profilePaused?: boolean;
+  autoRestUpdating?: boolean;
+  onAutoRestTimerChange?: (checked: boolean) => void;
+  onRetryProfile?: () => void;
   onOpenExerciseDetails: (exercise: ExerciseData) => void;
   onWorkoutSaved?: (context: SavedWorkoutContext) => boolean;
   renderTemplatePicker?: (props: WorkoutTemplatePickerProps) => ReactNode;
@@ -104,12 +95,16 @@ export function WorkoutLogger({
   onRetryExercises,
   previousSets,
   historyUnavailable = false,
+  autoRestTimer,
+  profileLoading = false,
+  profilePaused = false,
+  autoRestUpdating = false,
+  onAutoRestTimerChange,
+  onRetryProfile,
   onOpenExerciseDetails,
   onWorkoutSaved,
   renderTemplatePicker,
 }: WorkoutLoggerProps) {
-  const { data: profile, isPending: profileLoading, fetchStatus, refetch } = useProfile();
-  const updateProfile = useUpdateProfile();
   const {
     state,
     dispatch,
@@ -130,15 +125,23 @@ export function WorkoutLogger({
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
   const hasExercises = workoutExercises.length > 0;
+  const profileLoaded = autoRestTimer !== undefined;
+  const resolvedAutoRest = autoRestTimer ?? true;
 
-  const toggleCollapse = (id: string) =>
+  const toggleCollapse = useCallback((id: string) => {
     setCollapsedCards((current) => ({ ...current, [id]: !current[id] }));
-  const handleAddExercises = (exercises: Exercise[]) => {
+  }, []);
+
+  const collapseAll = useCallback(() => {
+    setCollapsedCards(Object.fromEntries(workoutExercises.map((we) => [we.instanceId, true])));
+  }, [workoutExercises]);
+
+  const handleAddExercises = (selectedExercises: Exercise[]) => {
     const previousExercise = workoutExercises.at(-1);
     if (previousExercise?.sets.every((set) => set.completed)) {
       setCollapsedCards((current) => ({ ...current, [previousExercise.instanceId]: true }));
     }
-    exercises.forEach(addExercise);
+    selectedExercises.forEach(addExercise);
   };
   const exercisePicker = (
     <ExercisePicker
@@ -177,7 +180,7 @@ export function WorkoutLogger({
 
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-5 px-4 pb-[calc(11rem+env(safe-area-inset-bottom))] sm:px-5 md:px-8">
-      <header className="border-border/30 bg-background/50 before:bg-background sticky top-[env(safe-area-inset-top,0px)] z-30 -mx-4 flex items-center justify-between gap-3 border-b px-4 pt-4 pb-3 backdrop-blur-md before:pointer-events-none before:absolute before:inset-x-0 before:-top-[env(safe-area-inset-top,0px)] before:h-[env(safe-area-inset-top,0px)] before:content-[''] sm:-mx-5 sm:px-5 md:-mx-8 md:px-8">
+      <PageHeader className="-mx-4 justify-between gap-3 px-4 sm:-mx-5 sm:px-5 md:-mx-8 md:px-8">
         <DropdownMenu modal={false}>
           <DropdownMenuTrigger
             render={
@@ -228,7 +231,7 @@ export function WorkoutLogger({
         >
           <Flag />
         </Button>
-      </header>
+      </PageHeader>
       {historyUnavailable && (
         <p role="status" className="text-muted-foreground text-sm">
           Історію підходів не вдалося завантажити. Можна записати тренування вручну.
@@ -261,23 +264,16 @@ export function WorkoutLogger({
             <span>
               Вправи: {workoutExercises.length} · Підходи: {totalSets}
             </span>
-            <span className="tabular-nums">
-              {new Intl.NumberFormat("uk-UA", { maximumFractionDigits: 1 }).format(totalVolume)} кг
-              об’єму
-            </span>
+            <span className="tabular-nums">{volumeFormatter.format(totalVolume)} кг об’єму</span>
           </div>
           <WorkoutExerciseList
             exercises={workoutExercises}
             previousSets={previousSets}
-            autoRestTimer={profile?.autoRestTimer ?? true}
+            autoRestTimer={resolvedAutoRest}
             collapsedCards={collapsedCards}
             onToggleCollapse={toggleCollapse}
             onOpenExerciseDetails={onOpenExerciseDetails}
-            onCollapseAll={() =>
-              setCollapsedCards(
-                Object.fromEntries(workoutExercises.map((we) => [we.instanceId, true]))
-              )
-            }
+            onCollapseAll={collapseAll}
             dispatch={dispatch}
           />
           {exercisePicker}
@@ -312,20 +308,20 @@ export function WorkoutLogger({
             </label>
             <Switch
               id="workout-auto-rest"
-              checked={profile?.autoRestTimer ?? false}
-              disabled={!profile || updateProfile.isPending}
-              onCheckedChange={(checked) => updateProfile.mutate({ auto_rest_timer: checked })}
+              checked={resolvedAutoRest}
+              disabled={!profileLoaded || autoRestUpdating || !onAutoRestTimerChange}
+              onCheckedChange={(checked) => onAutoRestTimerChange?.(checked)}
             />
           </div>
-          {!profile && (
+          {!profileLoaded && (
             <div className="flex flex-col items-start gap-3">
               <p className="text-muted-foreground text-sm">
-                {profileLoading && fetchStatus !== "paused"
+                {profileLoading && !profilePaused
                   ? "Завантажуємо налаштування..."
                   : "Не вдалося завантажити налаштування."}
               </p>
-              {(!profileLoading || fetchStatus === "paused") && (
-                <Button variant="outline" size="sm" onClick={() => void refetch()}>
+              {(!profileLoading || profilePaused) && onRetryProfile && (
+                <Button variant="outline" size="sm" onClick={onRetryProfile}>
                   Спробувати ще
                 </Button>
               )}

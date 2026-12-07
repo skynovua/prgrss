@@ -14,9 +14,13 @@ interface SaveWorkoutPayloadOptions {
 }
 
 export function buildWorkoutName(workoutExercises: WorkoutExercise[]) {
-  return workoutExercises
-    .filter((we) => we.sets.some((set) => set.completed))
-    .map((we) => we.exercise.name)
+  return [
+    ...new Set(
+      workoutExercises
+        .filter((we) => we.sets.some((set) => set.completed))
+        .map((we) => we.exercise.name)
+    ),
+  ]
     .slice(0, 3)
     .join(", ");
 }
@@ -26,18 +30,23 @@ export function buildWorkoutSetsPayload(workoutExercises: WorkoutExercise[]) {
   if (review.invalidSets.length > 0 || review.completedSets === 0) {
     throw new Error("Дані тренування не пройшли перевірку: перевір виконані підходи.");
   }
+  const setCounters = new Map<string, number>();
   return workoutExercises.flatMap((we) =>
     we.sets
       .filter((set) => set.completed)
-      .map((set, index) => ({
-        exercise_id: we.exercise.id,
-        set_number: index + 1,
-        reps: we.trackingType === "duration" ? null : set.reps,
-        weight: we.trackingType === "duration" ? null : set.weight,
-        rpe: set.rpe,
-        duration_s: we.trackingType === "duration" ? set.durationS : null,
-        notes: set.notes?.trim() || null,
-      }))
+      .map((set) => {
+        const setNumber = (setCounters.get(we.exercise.id) ?? 0) + 1;
+        setCounters.set(we.exercise.id, setNumber);
+        return {
+          exercise_id: we.exercise.id,
+          set_number: setNumber,
+          reps: we.trackingType === "duration" ? null : set.reps,
+          weight: we.trackingType === "duration" ? null : set.weight,
+          rpe: set.rpe,
+          duration_s: we.trackingType === "duration" ? set.durationS : null,
+          notes: set.notes?.trim() || null,
+        };
+      })
   );
 }
 
@@ -69,7 +78,7 @@ export function buildSaveWorkoutPayload({
 }
 
 export function isLikelyNetworkError(error: unknown) {
-  if (typeof navigator !== "undefined" && !navigator.onLine) {
+  if (typeof navigator !== "undefined" && navigator.onLine === false) {
     return true;
   }
 
@@ -161,6 +170,15 @@ export function toWorkoutOperationError(error: unknown, operation: WorkoutOperat
     });
   }
 
+  if (normalizedMessage.includes("workout not found")) {
+    return new WorkoutOperationError({
+      operation,
+      kind: "not-found",
+      retryable: false,
+      message: "Тренування не знайдено",
+    });
+  }
+
   if (
     normalizedMessage.includes("edit window expired") ||
     normalizedMessage.includes("24 години") ||
@@ -171,15 +189,6 @@ export function toWorkoutOperationError(error: unknown, operation: WorkoutOperat
       kind: "edit-window",
       retryable: false,
       message: "Час редагування або видалення вичерпано",
-    });
-  }
-
-  if (normalizedMessage.includes("workout not found")) {
-    return new WorkoutOperationError({
-      operation,
-      kind: "not-found",
-      retryable: false,
-      message: "Тренування не знайдено",
     });
   }
 

@@ -3,6 +3,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { ExerciseDetailsById, useExercises } from "@/entities/exercise";
+import { useProfile, useUpdateProfile } from "@/entities/profile";
 import {
   type ExerciseData,
   hasLegacyExerciseLogPreferences,
@@ -10,9 +11,9 @@ import {
   restoreLegacyExerciseLogPreferences,
   restoreLegacyWorkoutDraft,
   type SavedWorkoutContext,
+  usePreviousSets,
   WorkoutLogger,
 } from "@/entities/workout";
-import { usePreviousSets } from "@/entities/workout";
 import { hasProgramChanges, ProgramUpdateDialog } from "@/features/program";
 import { useAuth } from "@/shared/auth";
 import { Button, Card, CardContent, RefreshNotice } from "@/shared/ui";
@@ -33,8 +34,14 @@ export default function WorkoutNewPage() {
     () => hasLegacyWorkoutDraft(userId) || hasLegacyExerciseLogPreferences(userId)
   );
   const { data: exercises, isPending, isError, refetch } = useExercises();
-
   const { data: previousSets, isError: historyUnavailable } = usePreviousSets();
+  const {
+    data: profile,
+    isPending: profileLoading,
+    fetchStatus: profileFetchStatus,
+    refetch: refetchProfile,
+  } = useProfile();
+  const updateProfile = useUpdateProfile();
 
   return (
     <>
@@ -75,6 +82,12 @@ export default function WorkoutNewPage() {
           onRetryExercises={() => void refetch()}
           previousSets={previousSets ?? {}}
           historyUnavailable={historyUnavailable}
+          autoRestTimer={profile?.autoRestTimer}
+          profileLoading={profileLoading}
+          profilePaused={profileFetchStatus === "paused"}
+          autoRestUpdating={updateProfile.isPending}
+          onAutoRestTimerChange={(checked) => updateProfile.mutate({ auto_rest_timer: checked })}
+          onRetryProfile={() => void refetchProfile()}
           onOpenExerciseDetails={setDetailsTarget}
           renderTemplatePicker={(props) => <WorkoutTemplatePicker {...props} />}
           onWorkoutSaved={(context) => {

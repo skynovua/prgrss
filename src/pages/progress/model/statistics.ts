@@ -1,24 +1,21 @@
-import type { Period } from "@/entities/progress";
+import {
+  formatProgressNumber,
+  formatProgressVolume,
+  type Period,
+  PROGRESS_PERIODS,
+} from "@/entities/progress";
+import { toDateKey } from "@/shared/lib";
 
 import type { fetchTrainingDays } from "../api/training-days";
 
-export const PERIODS: { value: Period; label: string }[] = [
-  { value: "7d", label: "7 днів" },
-  { value: "30d", label: "30 днів" },
-  { value: "90d", label: "90 днів" },
-  { value: "all", label: "Весь час" },
-];
+const pluralRules = new Intl.PluralRules("uk-UA");
 
-export function formatNumber(value: number) {
-  return value.toLocaleString("uk-UA", { maximumFractionDigits: 1 });
-}
-
-export function formatVolume(value: number) {
-  return value >= 1000 ? `${formatNumber(value / 1000)} т` : `${formatNumber(value)} кг`;
-}
+export const PERIODS = PROGRESS_PERIODS;
+export const formatNumber = formatProgressNumber;
+export const formatVolume = formatProgressVolume;
 
 export function formatCount(value: number, forms: [string, string, string]) {
-  const plural = new Intl.PluralRules("uk-UA").select(value);
+  const plural = pluralRules.select(value);
   return `${formatNumber(value)} ${forms[plural === "one" ? 0 : plural === "few" ? 1 : 2]}`;
 }
 
@@ -28,10 +25,6 @@ export function getStatisticsSince(period: Period, now = new Date()) {
   start.setHours(0, 0, 0, 0);
   start.setDate(start.getDate() - Number.parseInt(period, 10) + 1);
   return start.toISOString();
-}
-
-function dateKey(date: Date) {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 }
 
 type TrainingDays = Awaited<ReturnType<typeof fetchTrainingDays>>;
@@ -82,7 +75,7 @@ export function buildActivityTimeline(workouts: TrainingDays, period: Period, no
     const rangeStart = cursor < start ? start : cursor;
     const rangeEnd = end > now ? now : end;
     points.push({
-      key: dateKey(cursor),
+      key: toDateKey(cursor),
       label: cursor.toLocaleDateString(
         "uk-UA",
         unit === "year"
@@ -100,13 +93,13 @@ export function buildActivityTimeline(workouts: TrainingDays, period: Period, no
   }
   const indexed = new Map(points.map((point) => [point.key, point]));
   for (const date of dates) {
-    const point = indexed.get(dateKey(bucketStart(date, unit)));
+    const point = indexed.get(toDateKey(bucketStart(date, unit)));
     if (point) point.count += 1;
   }
   return {
     points,
     unit,
-    activeDays: new Set(dates.map(dateKey)).size,
+    activeDays: new Set(dates.map(toDateKey)).size,
     range: dateFormatter.formatRange(start, now),
   };
 }

@@ -10,9 +10,6 @@ registerHooks({
         shortCircuit: true,
       };
     }
-    if (specifier === "@/entities/workout") {
-      return nextResolve(new URL("../api/workout-rpc.ts", context.parentURL).href, context);
-    }
     if (specifier.startsWith(".") && !/\.[cm]?[jt]sx?$/.test(specifier)) {
       return nextResolve(new URL(`${specifier}.ts`, context.parentURL).href, context);
     }

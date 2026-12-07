@@ -9,23 +9,23 @@ import type {
 
 async function getCurrentUserId() {
   const {
-    data: { user },
+    data: { session },
     error,
-  } = await supabase.auth.getUser();
+  } = await supabase.auth.getSession();
 
   if (error) throw new Error(error.message);
-  if (!user) throw new Error("Не авторизовано");
+  if (!session?.user) throw new Error("Не авторизовано");
 
-  return user.id;
+  return session.user.id;
 }
 
 function validateExerciseMuscles(muscles: ExerciseMuscleInput[]) {
   if (muscles.length === 0) {
-    throw new Error("Оберіть хоча б один м'яз");
+    throw new Error("Обери хоча б один м’яз");
   }
 
   if (new Set(muscles.map((muscle) => muscle.muscleKey)).size !== muscles.length) {
-    throw new Error("М'язи у вправі не мають повторюватися");
+    throw new Error("М’язи у вправі не мають повторюватися");
   }
 
   if (
@@ -40,21 +40,27 @@ function validateExerciseMuscles(muscles: ExerciseMuscleInput[]) {
   }
 
   if (!muscles.some((muscle) => muscle.activationScore >= 8)) {
-    throw new Error("Основний м'яз повинен мати оцінку щонайменше 8");
+    throw new Error("Основний м’яз повинен мати оцінку щонайменше 8");
   }
 }
 
-export async function fetchExercises(exerciseId?: string): Promise<ExerciseCatalogItem[]> {
-  const query = supabase
+export async function fetchExercises(
+  exerciseId?: string,
+  signal?: AbortSignal
+): Promise<ExerciseCatalogItem[]> {
+  const baseQuery = supabase
     .from("exercises")
     .select(
       "*, exercise_muscles(activation_score, anatomical_muscles(key, name, muscle_group, sort_order))"
     );
-  const { data, error } = await (
-    exerciseId ? query.eq("id", exerciseId) : query.eq("is_active", true)
+  const filteredQuery = (
+    exerciseId ? baseQuery.eq("id", exerciseId) : baseQuery.eq("is_active", true)
   )
     .order("muscle_group")
     .order("name");
+  const { data, error } = await (signal && "abortSignal" in filteredQuery
+    ? filteredQuery.abortSignal(signal)
+    : filteredQuery);
 
   if (error) throw new Error(error.message);
 
@@ -81,12 +87,15 @@ export async function fetchExercises(exerciseId?: string): Promise<ExerciseCatal
   }));
 }
 
-export async function fetchAnatomicalMuscles() {
-  const { data, error } = await supabase
+export async function fetchAnatomicalMuscles(signal?: AbortSignal) {
+  const query = supabase
     .from("anatomical_muscles")
     .select("*")
     .eq("is_active", true)
     .order("sort_order");
+  const { data, error } = await (signal && "abortSignal" in query
+    ? query.abortSignal(signal)
+    : query);
 
   if (error) throw new Error(error.message);
   return (data ?? []).filter((muscle) => !isTricepsHead(muscle.key));
@@ -94,7 +103,7 @@ export async function fetchAnatomicalMuscles() {
 
 export async function createExercise(formData: CreateExerciseInput) {
   const name = formData.name.trim();
-  if (!name) throw new Error("Вкажіть назву вправи");
+  if (!name) throw new Error("Укажи назву вправи");
   validateExerciseMuscles(formData.muscles);
 
   const { error } = await supabase.rpc("create_custom_exercise", {
@@ -127,40 +136,13 @@ export async function archiveExercise(exerciseId: string) {
   if (!data) throw new Error("Вправу не знайдено або її неможливо видалити");
 }
 
-// --- Вподобані вправи ---
-
-export async function fetchFavoriteExerciseIds(): Promise<string[]> {
-  const { data, error } = await supabase.from("favorite_exercises").select("exercise_id");
-
-  if (error) throw new Error(error.message);
-  return (data ?? []).map((r) => r.exercise_id);
-}
-
-export async function toggleFavoriteExercise(exerciseId: string, wasFavorite: boolean) {
-  const {
-    data: { session },
-  } = await supabase.auth.getSession();
-  if (!session) throw new Error("Не авторизовано");
-
-  if (wasFavorite) {
-    const { error } = await supabase
-      .from("favorite_exercises")
-      .delete()
-      .eq("user_id", session.user.id)
-      .eq("exercise_id", exerciseId);
-    if (error) throw new Error(error.message);
-  } else {
-    const { error } = await supabase
-      .from("favorite_exercises")
-      .insert({ user_id: session.user.id, exercise_id: exerciseId });
-    if (error) throw new Error(error.message);
-  }
-}
-
 // --- Популярні вправи ---
 
-export async function fetchPopularExerciseIds(): Promise<string[]> {
-  const { data, error } = await supabase.rpc("get_popular_exercises", { lim: 20 });
+export async function fetchPopularExerciseIds(signal?: AbortSignal): Promise<string[]> {
+  const query = supabase.rpc("get_popular_exercises", { lim: 20 });
+  const { data, error } = await (signal && "abortSignal" in query
+    ? query.abortSignal(signal)
+    : query);
 
   if (error) throw new Error(error.message);
   return (data ?? []).map((r) => r.exercise_id);

@@ -1,17 +1,16 @@
 import { useBlocker } from "@tanstack/react-router";
 import { ArrowLeft, Plus, Trash2 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { useExercises } from "@/entities/exercise";
 import {
   createWorkoutSet,
   ExerciseCardActions,
+  ExerciseOptionsForm,
   ExercisePicker,
-  type ExerciseTrackingType,
-  formatRestTime,
   getExerciseLogPreferences,
   type LocalSet,
-  TRACKING_TYPES,
+  parseWorkoutNumber,
   type WorkoutExercise,
 } from "@/entities/workout";
 import { exerciseForProgram } from "@/features/program";
@@ -27,17 +26,9 @@ import {
   DialogHeader,
   DialogTitle,
   Field,
-  FieldDescription,
-  FieldGroup,
   FieldLabel,
   Input,
   PageHeader,
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
 } from "@/shared/ui";
 
 import { moveProgramExercise, updateProgramExerciseOptions } from "../model/program-editor";
@@ -70,7 +61,8 @@ export function ProgramEditor({
   const [optionsTarget, setOptionsTarget] = useState<string | null>(null);
   const [optionsDirty, setOptionsDirty] = useState(false);
   const allowExit = useRef(false);
-  const isDirty = optionsDirty || JSON.stringify({ name, exercises }) !== initialState;
+  const currentSnapshot = useMemo(() => JSON.stringify({ name, exercises }), [name, exercises]);
+  const isDirty = optionsDirty || currentSnapshot !== initialState;
   const blocker = useBlocker({
     shouldBlockFn: () => (isDirty || saving) && !allowExit.current,
     enableBeforeUnload: () => (isDirty || saving) && !allowExit.current,
@@ -101,7 +93,7 @@ export function ProgramEditor({
           : {
               ...exercise,
               sets: exercise.sets.map((set, i) =>
-                i !== setIndex ? set : { ...set, [field]: value === "" ? null : Number(value) }
+                i !== setIndex ? set : { ...set, [field]: parseWorkoutNumber(value) }
               ),
             }
       )
@@ -330,26 +322,39 @@ export function ProgramEditor({
       </form>
       {saving && <p role="status">Зберігаємо шаблон...</p>}
       {optionsExercise && (
-        <ProgramExerciseOptions
-          key={optionsExercise.instanceId}
-          exercise={optionsExercise}
-          onClose={() => {
-            setOptionsTarget(null);
-            setOptionsDirty(false);
+        <Dialog
+          open
+          onOpenChange={(open) => {
+            if (!open) {
+              setOptionsTarget(null);
+              setOptionsDirty(false);
+            }
           }}
-          onDirtyChange={setOptionsDirty}
-          onSave={(trackingType, restSeconds) => {
-            setExercises((current) =>
-              current.map((item) =>
-                item.instanceId === optionsExercise.instanceId
-                  ? updateProgramExerciseOptions(item, trackingType, restSeconds)
-                  : item
-              )
-            );
-            setOptionsTarget(null);
-            setOptionsDirty(false);
-          }}
-        />
+        >
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Налаштування вправи</DialogTitle>
+              <DialogDescription>{optionsExercise.exercise.name}</DialogDescription>
+            </DialogHeader>
+            <ExerciseOptionsForm
+              key={optionsExercise.instanceId}
+              exercise={optionsExercise}
+              submitLabel="Зберегти налаштування"
+              onDirtyChange={setOptionsDirty}
+              onSave={(trackingType, restSeconds) => {
+                setExercises((current) =>
+                  current.map((item) =>
+                    item.instanceId === optionsExercise.instanceId
+                      ? updateProgramExerciseOptions(item, trackingType, restSeconds)
+                      : item
+                  )
+                );
+                setOptionsTarget(null);
+                setOptionsDirty(false);
+              }}
+            />
+          </DialogContent>
+        </Dialog>
       )}
       <ConfirmDialog
         open={closeRequested || blocker.status === "blocked"}
@@ -370,117 +375,5 @@ export function ProgramEditor({
         }}
       />
     </div>
-  );
-}
-
-function ProgramExerciseOptions({
-  exercise,
-  onClose,
-  onDirtyChange,
-  onSave,
-}: {
-  exercise: WorkoutExercise;
-  onClose: () => void;
-  onDirtyChange: (dirty: boolean) => void;
-  onSave: (trackingType: ExerciseTrackingType, restSeconds: number) => void;
-}) {
-  const [trackingType, setTrackingType] = useState(exercise.trackingType);
-  const [restSeconds, setRestSeconds] = useState(exercise.restSeconds);
-  const trackingOptions = TRACKING_TYPES.filter(
-    (item) =>
-      item.value === "duration" ||
-      item.value === exercise.trackingType ||
-      item.value === (exercise.exercise.equipment === "bodyweight" ? "bodyweight" : "weight-reps")
-  );
-  const restOptions = [...new Set([0, 60, 90, 120, 180, 300, 600, exercise.restSeconds])]
-    .sort((left, right) => left - right)
-    .map((seconds) => ({
-      value: seconds,
-      label: seconds === 0 ? "Без автоматичного таймера" : formatRestTime(seconds),
-    }));
-
-  return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Налаштування вправи</DialogTitle>
-          <DialogDescription>{exercise.exercise.name}</DialogDescription>
-        </DialogHeader>
-        <form
-          className="flex flex-col gap-6"
-          onSubmit={(event) => {
-            event.preventDefault();
-            onSave(trackingType, restSeconds);
-          }}
-        >
-          <FieldGroup>
-            <Field>
-              <FieldLabel htmlFor={`program-tracking-${exercise.instanceId}`}>
-                Формат запису
-              </FieldLabel>
-              <Select
-                items={trackingOptions}
-                value={trackingType}
-                onValueChange={(value) => {
-                  if (value) {
-                    setTrackingType(value);
-                    onDirtyChange(
-                      value !== exercise.trackingType || restSeconds !== exercise.restSeconds
-                    );
-                  }
-                }}
-              >
-                <SelectTrigger id={`program-tracking-${exercise.instanceId}`}>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectGroup>
-                    {trackingOptions.map((item) => (
-                      <SelectItem key={item.value} value={item.value}>
-                        {item.label}
-                      </SelectItem>
-                    ))}
-                  </SelectGroup>
-                </SelectContent>
-              </Select>
-            </Field>
-            <Field>
-              <FieldLabel htmlFor={`program-rest-${exercise.instanceId}`}>
-                Відпочинок після підходу
-              </FieldLabel>
-              <Select
-                items={restOptions}
-                value={restSeconds}
-                onValueChange={(value) => {
-                  if (value != null) {
-                    setRestSeconds(value);
-                    onDirtyChange(
-                      trackingType !== exercise.trackingType || value !== exercise.restSeconds
-                    );
-                  }
-                }}
-              >
-                <SelectTrigger id={`program-rest-${exercise.instanceId}`}>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectGroup>
-                    {restOptions.map((item) => (
-                      <SelectItem key={item.value} value={item.value}>
-                        {item.label}
-                      </SelectItem>
-                    ))}
-                  </SelectGroup>
-                </SelectContent>
-              </Select>
-              <FieldDescription>
-                Цей час використовується, коли автоматичний таймер увімкнений у профілі.
-              </FieldDescription>
-            </Field>
-          </FieldGroup>
-          <Button type="submit">Зберегти налаштування</Button>
-        </form>
-      </DialogContent>
-    </Dialog>
   );
 }

@@ -10,32 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.5"
-  }
-  graphql_public: {
-    Tables: {
-      [_ in never]: never
-    }
-    Views: {
-      [_ in never]: never
-    }
-    Functions: {
-      graphql: {
-        Args: {
-          extensions?: Json
-          operationName?: string
-          query?: string
-          variables?: Json
-        }
-        Returns: Json
-      }
-    }
-    Enums: {
-      [_ in never]: never
-    }
-    CompositeTypes: {
-      [_ in never]: never
-    }
+    PostgrestVersion: "14.18"
   }
   public: {
     Tables: {
@@ -53,6 +28,7 @@ export type Database = {
           tier_order: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description_i18n_key: string
@@ -100,6 +76,7 @@ export type Database = {
           title_i18n_key: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           is_active?: boolean
@@ -132,6 +109,7 @@ export type Database = {
           sort_order: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           is_active?: boolean
@@ -165,6 +143,7 @@ export type Database = {
           user_id: string
           waist: number | null
         }
+        ComputedFields: never
         Insert: {
           arms?: number | null
           body_fat?: number | null
@@ -207,6 +186,7 @@ export type Database = {
           muscle_key: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           activation_score: number
           created_at?: string
@@ -250,6 +230,7 @@ export type Database = {
           updated_at: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           catalog_key?: string | null
           equipment?: string | null
@@ -288,6 +269,7 @@ export type Database = {
           exercise_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           exercise_id: string
@@ -323,8 +305,9 @@ export type Database = {
           is_template: boolean | null
           name: string
           user_id: string
-          workout_template: Json
+          workout_template: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           description?: string | null
@@ -332,7 +315,7 @@ export type Database = {
           is_template?: boolean | null
           name: string
           user_id: string
-          workout_template?: Json
+          workout_template?: NonNullable<Json>
         }
         Update: {
           created_at?: string | null
@@ -341,7 +324,7 @@ export type Database = {
           is_template?: boolean | null
           name?: string
           user_id?: string
-          workout_template?: Json
+          workout_template?: NonNullable<Json>
         }
         Relationships: [
           {
@@ -366,6 +349,7 @@ export type Database = {
           weight: number | null
           workout_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           duration_s?: number | null
@@ -414,6 +398,7 @@ export type Database = {
           unlocked_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           achievement_id: string
           seen_at?: string | null
@@ -444,6 +429,7 @@ export type Database = {
           id: string
           name: string | null
         }
+        ComputedFields: never
         Insert: {
           auto_rest_timer?: boolean
           avatar_url?: string | null
@@ -472,6 +458,7 @@ export type Database = {
           started_at: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           exercise_order?: string[] | null
@@ -516,7 +503,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      account_deletion_ready: { Args: never; Returns: boolean }
+      account_deletion_ready: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       calculate_set_volume: {
         Args: { equipment?: string; reps: number; weight: number }
         Returns: number
@@ -527,7 +517,7 @@ export type Database = {
         Returns: boolean
       }
       get_achievement_metrics: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: Database["public"]["CompositeTypes"]["achievement_metrics"]
         SetofOptions: {
           from: "*"
@@ -545,7 +535,7 @@ export type Database = {
         }[]
       }
       get_achievements: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           current: number
           description: string
@@ -562,7 +552,7 @@ export type Database = {
         }[]
       }
       get_dashboard_data: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: Database["public"]["CompositeTypes"]["dashboard_data"]
         SetofOptions: {
           from: "*"
@@ -583,7 +573,7 @@ export type Database = {
         Returns: Database["public"]["CompositeTypes"]["progress_exercise_progress_entry"][]
       }
       get_progress_global_stats: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: Database["public"]["CompositeTypes"]["progress_global_stats"]
         SetofOptions: {
           from: "*"
@@ -861,9 +851,6 @@ export type CompositeTypes<
     : never
 
 export const Constants = {
-  graphql_public: {
-    Enums: {},
-  },
   public: {
     Enums: {},
   },

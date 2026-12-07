@@ -263,30 +263,18 @@
   }
   @media (hover: none), (pointer: coarse) {
     :where(
-      a,
-      button,
-      [role="button"],
-      [role="tab"],
-      [role="menuitem"],
-      [data-slot="button"],
-      [data-slot="switch"],
-      [data-slot="tabs-trigger"],
-      [data-slot="select-trigger"]
-    ):focus,
-    :where(
-      a,
-      button,
-      [role="button"],
-      [role="tab"],
-      [role="menuitem"],
-      [data-slot="button"],
-      [data-slot="switch"],
-      [data-slot="tabs-trigger"],
-      [data-slot="select-trigger"]
-    ):focus-visible {
-      border-color: transparent !important;
-      box-shadow: none !important;
-      outline: none !important;
+        a,
+        button,
+        [role="button"],
+        [role="tab"],
+        [role="menuitem"],
+        [data-slot="button"],
+        [data-slot="switch"],
+        [data-slot="tabs-trigger"],
+        [data-slot="select-trigger"]
+      ):focus:not(:focus-visible) {
+      box-shadow: none;
+      outline: none;
     }
   }
   html {

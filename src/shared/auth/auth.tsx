@@ -1,32 +1,24 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { supabase } from "@/shared/api";
 
+import { AuthContext, INITIAL_AUTH_STATE } from "./auth-context";
 import { type SessionState, subscribeToSession } from "./session-bootstrap";
 
-export interface AuthContextType extends SessionState {
-  retry: () => void;
-}
-
-const INITIAL_STATE: SessionState = { user: null, loading: true, error: null };
-const AuthContext = createContext<AuthContextType>({ ...INITIAL_STATE, retry: () => {} });
-
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [state, setState] = useState<SessionState>(INITIAL_STATE);
+  const [state, setState] = useState<SessionState>(INITIAL_AUTH_STATE);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     return subscribeToSession(supabase.auth, setState);
   }, [attempt]);
 
-  const retry = () => {
-    setState(INITIAL_STATE);
+  const retry = useCallback(() => {
+    setState(INITIAL_AUTH_STATE);
     setAttempt((value) => value + 1);
-  };
+  }, []);
 
-  return <AuthContext.Provider value={{ ...state, retry }}>{children}</AuthContext.Provider>;
-}
+  const value = useMemo(() => ({ ...state, retry }), [state, retry]);
 
-export function useAuth() {
-  return useContext(AuthContext);
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

@@ -79,6 +79,33 @@ test("без дійсної авторизації видалення не ви�
   assert.deepEqual(calls, []);
 });
 
+test("обмежує Access-Control-Allow-Origin коли задано allowedOrigins", async () => {
+  const handler = createDeleteAccountHandler({
+    allowedOrigins: ["https://prgrss.app"],
+    getUserId: async () => "user",
+    ensureReady: async () => {},
+    deleteAvatars: async () => {},
+    deleteUser: async () => {},
+  });
+
+  const allowed = await handler(
+    new Request("https://example.test/delete-account", {
+      method: "OPTIONS",
+      headers: { Origin: "https://prgrss.app" },
+    })
+  );
+  assert.equal(allowed.headers.get("access-control-allow-origin"), "https://prgrss.app");
+  assert.equal(allowed.headers.get("vary"), "Origin");
+
+  const disallowed = await handler(
+    new Request("https://example.test/delete-account", {
+      method: "OPTIONS",
+      headers: { Origin: "https://evil.test" },
+    })
+  );
+  assert.equal(disallowed.headers.get("access-control-allow-origin"), null);
+});
+
 test("помилка видалення файлів не видаляє акаунт", async () => {
   let deleted = false;
   const handler = createDeleteAccountHandler({

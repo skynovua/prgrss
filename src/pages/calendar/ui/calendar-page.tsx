@@ -2,7 +2,7 @@ import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { useMemo, useState } from "react";
 
-import { toDateKey } from "@/shared/lib";
+import { useTodayKey } from "@/shared/lib";
 import {
   Button,
   Empty,
@@ -40,7 +40,7 @@ import { CalendarSessions } from "./calendar-sessions";
 export default function CalendarPage() {
   const search = useSearch({ from: "/app/calendar" });
   const navigate = useNavigate({ from: "/calendar" });
-  const todayKey = toDateKey(new Date());
+  const todayKey = useTodayKey();
   const dateKey = search.date ?? todayKey;
   const view: CalendarView = search.view === "week" ? "week" : "month";
   const dayOnly = view === "month" || search.day === true;

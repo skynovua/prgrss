@@ -1,17 +1,18 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
 
+import { withQueryTimeout } from "@/shared/api";
+
 import {
   type Achievement,
   fetchAchievements,
   markAchievementStatesSeen,
-} from "@/entities/achievement";
-import { withQueryTimeout } from "@/shared/api";
+} from "../api/achievements";
 
 export function useAchievements() {
   return useQuery({
     queryKey: ["achievements"],
-    queryFn: () => withQueryTimeout(fetchAchievements),
+    queryFn: ({ signal }) => withQueryTimeout(fetchAchievements, undefined, signal),
     staleTime: 5 * 60 * 1000,
   });
 }

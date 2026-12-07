@@ -13,7 +13,14 @@ import {
 import { useState } from "react";
 
 import { useExercises } from "@/entities/exercise";
-import { ExerciseProgressChart, type Period, useExerciseProgress } from "@/entities/progress";
+import {
+  ExerciseProgressChart,
+  formatProgressNumber as number,
+  formatProgressVolume as volume,
+  type Period,
+  PROGRESS_PERIODS as PERIODS,
+  useExerciseProgress,
+} from "@/entities/progress";
 import { cn } from "@/shared/lib";
 import {
   Button,
@@ -37,16 +44,6 @@ import {
   ToggleGroup,
   ToggleGroupItem,
 } from "@/shared/ui";
-
-const PERIODS: { value: Period; label: string }[] = [
-  { value: "7d", label: "7 днів" },
-  { value: "30d", label: "30 днів" },
-  { value: "90d", label: "90 днів" },
-  { value: "all", label: "Весь час" },
-];
-const number = (value: number) => value.toLocaleString("uk-UA", { maximumFractionDigits: 1 });
-const volume = (value: number) =>
-  value >= 1000 ? `${number(value / 1000)} т` : `${number(value)} кг`;
 
 export default function ExerciseProgressPage() {
   const navigate = useNavigate();

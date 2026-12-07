@@ -23,7 +23,8 @@ registerHooks({
   },
 });
 
-const { buildSaveWorkoutPayload, buildWorkoutSetsPayload } = await import("../api/workout-rpc.ts");
+const { buildSaveWorkoutPayload, buildWorkoutSetsPayload, toWorkoutOperationError } =
+  await import("../api/workout-rpc.ts");
 const { createInitialState, workoutReducer } = await import("./reducer.ts");
 
 const validSet = () => ({
@@ -182,6 +183,7 @@ test("reducer не завершує порожній підхід і не зап
     exerciseIndex: 0,
     set: completed,
     autoTimer: true,
+    now: 1000,
   });
   assert.equal(next.exercises[0].sets[0].completed, false);
   assert.equal(next.restClock, null);
@@ -243,14 +245,15 @@ test("автоматичний таймер запускається на вик
     preferences: { restSeconds: 120 },
   });
   const completed = { ...state.exercises[0].sets[0], weight: 20, completed: true };
-  const before = Date.now();
+  const now = 5000;
   state = workoutReducer(state, {
     type: "COMPLETE_SET",
     exerciseIndex: 0,
     set: completed,
     autoTimer: true,
+    now,
   });
-  assert.ok(state.restClock.endsAt >= before + 120000);
+  assert.equal(state.restClock.endsAt, now + 120000);
   assert.equal(state.timerOpen, false);
   const clock = state.restClock;
   state = workoutReducer(state, {
@@ -435,6 +438,7 @@ test("збереження та відновлення зберігають по
       type: "COMPLETE_SET",
       exerciseIndex: i,
       autoTimer: false,
+      now: 1000,
       set: { ...state.exercises[i].sets[0], completed: true, weight: 10, reps: 5 },
     });
   }
@@ -444,4 +448,57 @@ test("збереження та відновлення зберігають по
     finishedAt: state.startedAt,
   });
   assert.deepEqual(payload.exercise_order, ["b", "a"]);
+});
+
+test("повторна вправа в одному тренуванні отримує послідовну нумерацію і не дублюється в назві", () => {
+  const payload = buildSaveWorkoutPayload({
+    workoutId: "dup-workout",
+    startedAt: "start",
+    finishedAt: "finish",
+    workoutExercises: [
+      {
+        instanceId: "i1",
+        exercise: { id: "bench", name: "Жим" },
+        trackingType: "weight-reps",
+        restSeconds: 90,
+        sets: [
+          { ...validSet(), id: "s1", setNumber: 1, weight: 60 },
+          { ...validSet(), id: "s2", setNumber: 2, weight: 65 },
+        ],
+      },
+      {
+        instanceId: "i2",
+        exercise: { id: "bench", name: "Жим" },
+        trackingType: "weight-reps",
+        restSeconds: 90,
+        sets: [{ ...validSet(), id: "s3", setNumber: 1, weight: 50 }],
+      },
+      {
+        instanceId: "i3",
+        exercise: { id: "row", name: "Тяга" },
+        trackingType: "weight-reps",
+        restSeconds: 90,
+        sets: [{ ...validSet(), id: "s4", setNumber: 1, weight: 40 }],
+      },
+    ],
+  });
+  assert.equal(payload.name, "Жим, Тяга");
+  assert.deepEqual(
+    payload.sets.map((set) => [set.exercise_id, set.set_number, set.weight]),
+    [
+      ["bench", 1, 60],
+      ["bench", 2, 65],
+      ["bench", 3, 50],
+      ["row", 1, 40],
+    ]
+  );
+});
+
+test("застаріле повідомлення delete_workout_cascade мапиться як not-found", () => {
+  const mapped = toWorkoutOperationError(
+    { message: "Workout not found or delete window expired" },
+    "delete"
+  );
+  assert.equal(mapped.kind, "not-found");
+  assert.equal(mapped.message, "Тренування не знайдено");
 });

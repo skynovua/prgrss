@@ -1,13 +1,17 @@
 import { supabase } from "@/shared/api";
 
-export async function fetchDashboardData() {
+export async function fetchDashboardData(signal?: AbortSignal) {
   const {
     data: { session },
   } = await supabase.auth.getSession();
   if (!session) return null;
 
   const user = session.user;
-  const { data: dashboard, error } = await supabase.rpc("get_dashboard_data");
+  // Після застосування міграції 00041 і `pnpm db:types` передавати `client_timezone`.
+  const query = supabase.rpc("get_dashboard_data");
+  const { data: dashboard, error } = await (signal && "abortSignal" in query
+    ? query.abortSignal(signal)
+    : query);
 
   if (error) {
     throw error;

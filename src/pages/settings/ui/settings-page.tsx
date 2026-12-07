@@ -8,9 +8,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 
-import { LogoutButton } from "@/entities/auth";
-import { ProfileSettings } from "@/entities/profile";
-import { useProfile } from "@/entities/profile";
+import { ProfileSettings, useProfile } from "@/entities/profile";
 import { isStandalone } from "@/shared/lib";
 import { useTheme } from "@/shared/theme";
 import {
@@ -22,7 +20,9 @@ import {
   FieldDescription,
   FieldGroup,
   FieldLabel,
+  PageError,
   PageHeader,
+  RefreshNotice,
   Select,
   SelectContent,
   SelectGroup,
@@ -30,9 +30,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/shared/ui";
-import { PageError, RefreshNotice } from "@/shared/ui";
 
 import { DeleteAccountButton } from "./delete-account-button";
+import { LogoutButton } from "./logout-button";
 import { ProfileLoading } from "./profile-loading";
 
 const THEMES = [

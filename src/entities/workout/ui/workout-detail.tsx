@@ -2,14 +2,11 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { Check, ChevronLeft, Ellipsis, Pencil, Plus, Trash2 } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
 
-import { ExerciseCardActions } from "@/entities/workout";
-import { type ExerciseData, type SetData, type WorkoutWithSets } from "@/entities/workout";
-import { useDeleteWorkout } from "@/entities/workout";
-import { getSetVolume, usesDoubleWeight } from "@/entities/workout";
-import { calc1RM, cn } from "@/shared/lib";
-import { Button } from "@/shared/ui";
-import { Card, CardContent } from "@/shared/ui";
+import { cn } from "@/shared/lib";
 import {
+  Button,
+  Card,
+  CardContent,
   ConfirmDialog,
   DropdownMenu,
   DropdownMenuContent,
@@ -17,11 +14,18 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
+  PageHeader,
 } from "@/shared/ui";
 
+import { useDeleteWorkout } from "../hooks/use-workouts";
+import { calc1RM, getSetVolume, usesDoubleWeight } from "../model/metrics";
+import type { ExerciseData, SetData, WorkoutWithSets } from "../model/types";
 import { getExerciseTrackingType } from "../model/workout-logging";
+import { ExerciseCardActions } from "./exercise-card-actions";
 import { ExerciseCardHeading } from "./exercise-card-heading";
 import { SET_ROW_GRID, TIMED_SET_ROW_GRID } from "./set-row";
+
+const numberFormatter = new Intl.NumberFormat("uk-UA");
 
 interface WorkoutDetailProps {
   workout: WorkoutWithSets;
@@ -79,7 +83,7 @@ export function WorkoutDetail({
 
   return (
     <div className="flex flex-1 flex-col gap-5 p-4">
-      <header className="border-border/30 bg-background/50 before:bg-background sticky top-[env(safe-area-inset-top,0px)] z-30 -mx-4 -mt-4 grid grid-cols-[5.5rem_minmax(0,1fr)_5.5rem] items-center border-b px-4 pt-4 pb-3 backdrop-blur-md before:pointer-events-none before:absolute before:inset-x-0 before:-top-[env(safe-area-inset-top,0px)] before:h-[env(safe-area-inset-top,0px)] before:content-['']">
+      <PageHeader className="-mx-4 -mt-4 grid grid-cols-[5.5rem_minmax(0,1fr)_5.5rem] px-4 md:-mx-4 md:px-4">
         <Button
           variant="secondary"
           size="icon-lg"
@@ -121,7 +125,7 @@ export function WorkoutDetail({
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
-      </header>
+      </PageHeader>
 
       {/* Назва та дата */}
       <div className="space-y-1">
@@ -256,10 +260,7 @@ export function WorkoutDetail({
                           ? Math.round(calc1RM(set.weight, set.reps))
                           : null;
                       const isBest = bestSet.set?.id === set.id && sortedSets.length > 1;
-                      const weight =
-                        set.weight == null
-                          ? "—"
-                          : new Intl.NumberFormat("uk-UA").format(set.weight);
+                      const weight = set.weight == null ? "—" : numberFormatter.format(set.weight);
                       const cell =
                         "bg-background/60 border-border flex h-11 min-w-0 items-center justify-center rounded-lg border px-2 text-center text-sm font-medium tabular-nums";
 
@@ -305,9 +306,7 @@ export function WorkoutDetail({
                             <p className="text-muted-foreground px-1 pt-1.5 text-xs leading-relaxed">
                               {[
                                 isBest ? "Найкращий підхід" : null,
-                                set.rpe != null
-                                  ? `RPE ${new Intl.NumberFormat("uk-UA").format(set.rpe)}`
-                                  : null,
+                                set.rpe != null ? `RPE ${numberFormatter.format(set.rpe)}` : null,
                                 estimated1RM != null ? `Оц. 1ПМ: ${estimated1RM} кг` : null,
                               ]
                                 .filter(Boolean)

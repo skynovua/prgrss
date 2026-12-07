@@ -42,7 +42,7 @@ export type WorkoutAction =
   | { type: "REORDER_EXERCISE"; instanceId: string; toIndex: number }
   | { type: "ADD_SET"; exerciseIndex: number }
   | { type: "UPDATE_SET"; exerciseIndex: number; set: LocalSet }
-  | { type: "COMPLETE_SET"; exerciseIndex: number; set: LocalSet; autoTimer: boolean }
+  | { type: "COMPLETE_SET"; exerciseIndex: number; set: LocalSet; autoTimer: boolean; now: number }
   | { type: "DELETE_SET"; exerciseIndex: number; setId: string }
   | { type: "RESTORE_SET"; exercise: WorkoutExercise; exerciseIndex: number; set: LocalSet }
   | { type: "SET_EXERCISE_OPTIONS"; exerciseIndex: number; preferences: ExerciseLogPreferences }
@@ -161,7 +161,7 @@ export function workoutReducer(state: WorkoutState, action: WorkoutAction): Work
       return {
         ...state,
         restClock: shouldStartTimer
-          ? startRestClock(exercise.restSeconds, Date.now())
+          ? startRestClock(exercise.restSeconds, action.now)
           : state.restClock,
         exercises: state.exercises.map((we, i) =>
           i !== action.exerciseIndex

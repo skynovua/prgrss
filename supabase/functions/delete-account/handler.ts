@@ -3,17 +3,35 @@ type DeleteAccountDependencies = {
   ensureReady: () => Promise<void>;
   deleteAvatars: (userId: string) => Promise<void>;
   deleteUser: (userId: string) => Promise<void>;
+  allowedOrigins?: string[];
 };
 
-const headers = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-  "Content-Type": "application/json",
-};
+function buildCorsHeaders(req: Request, allowedOrigins?: string[]): Record<string, string> {
+  const baseHeaders: Record<string, string> = {
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Content-Type": "application/json",
+  };
+
+  if (!allowedOrigins || allowedOrigins.length === 0) {
+    return { ...baseHeaders, "Access-Control-Allow-Origin": "*" };
+  }
+
+  const origin = req.headers.get("Origin");
+  if (origin && allowedOrigins.includes(origin)) {
+    return {
+      ...baseHeaders,
+      "Access-Control-Allow-Origin": origin,
+      Vary: "Origin",
+    };
+  }
+
+  return { ...baseHeaders, Vary: "Origin" };
+}
 
 export function createDeleteAccountHandler(deps: DeleteAccountDependencies) {
   return async (req: Request): Promise<Response> => {
+    const headers = buildCorsHeaders(req, deps.allowedOrigins);
     if (req.method === "OPTIONS") return new Response("ok", { headers });
     if (req.method !== "POST")
       return Response.json({ error: "Method not allowed" }, { status: 405, headers });

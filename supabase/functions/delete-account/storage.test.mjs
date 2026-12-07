@@ -37,3 +37,24 @@ test("помилка спискування не вважається успіш
     )
   );
 });
+
+test("порожня незникаюча підпапка не спричиняє нескінченний цикл", async () => {
+  let calls = 0;
+  await assert.rejects(
+    deleteAvatarFolder(
+      {
+        list: async (folder) => {
+          calls += 1;
+          return {
+            data: folder === "user-a" ? [{ id: null, name: "ghost" }] : [],
+            error: null,
+          };
+        },
+        remove: async () => ({ error: null }),
+      },
+      "user-a"
+    ),
+    /could not be emptied/
+  );
+  assert.equal(calls, 2);
+});

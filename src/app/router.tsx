@@ -12,32 +12,46 @@ import { AppLayout } from "@/app/ui/app-layout";
 import {
   anatomicalMusclesQueryOptions,
   exerciseCatalogOptions,
+  ExerciseLibraryLoading,
   popularExerciseIdsQueryOptions,
 } from "@/entities/exercise";
 import { profileQueryOptions } from "@/entities/profile";
-import { previousSetsQueryOptions } from "@/entities/workout";
+import { previousSetsQueryOptions, WorkoutLoading } from "@/entities/workout";
 import { programsQueryOptions } from "@/features/program";
 import { AchievementsLoading } from "@/pages/achievements/index.loading";
 import AuthCallbackPage from "@/pages/auth-callback";
-import CalendarPage from "@/pages/calendar";
-import { validateCalendarSearch } from "@/pages/calendar";
+import { validateCalendarSearch } from "@/pages/calendar/index.loading";
 import DashboardPage, { dashboardQueryOptions } from "@/pages/dashboard";
-import ExerciseNewPage from "@/pages/exercise-new";
-import ExercisesPage from "@/pages/exercises";
-import InstallPage from "@/pages/install";
 import LoginPage from "@/pages/login";
 import { ProgressLoading } from "@/pages/progress/index.loading";
 import { ExerciseProgressLoading } from "@/pages/progress-exercise/index.loading";
-import SettingsPage from "@/pages/settings";
-import WorkoutDetailPage from "@/pages/workout-detail";
-import WorkoutEditPage from "@/pages/workout-edit";
-import WorkoutNewPage from "@/pages/workout-new";
 import type { AuthContextType } from "@/shared/auth";
 import { PageError, Toaster } from "@/shared/ui";
 
 interface RouterContext {
   auth: AuthContextType;
   queryClient: QueryClient;
+}
+
+const SAFE_EXERCISE_RETURN_PATH =
+  /^\/(?:progress|exercises|programs(?:\/[^/?#]+)?|workout\/(?:new|[^/?#]+(?:\/edit)?))$/;
+
+function validateWorkoutReturnSearch(search: Record<string, unknown>): { from?: string } {
+  return {
+    from:
+      typeof search.from === "string" && /^\/calendar(?:\?|$)/.test(search.from)
+        ? search.from
+        : undefined,
+  };
+}
+
+function validateExerciseProgressSearch(search: Record<string, unknown>): { from?: string } {
+  return {
+    from:
+      typeof search.from === "string" && SAFE_EXERCISE_RETURN_PATH.test(search.from)
+        ? search.from
+        : undefined,
+  };
 }
 
 // --- Root layout ---
@@ -66,6 +80,11 @@ const indexRoute = createRoute({
 const loginRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/login",
+  beforeLoad: ({ context }) => {
+    if (!context.auth.loading && context.auth.user) {
+      throw redirect({ to: "/dashboard" });
+    }
+  },
   component: LoginPage,
 });
 
@@ -88,7 +107,6 @@ const appRoute = createRoute({
     if (context.auth.user) {
       void context.queryClient.prefetchQuery(exerciseCatalogOptions(context.auth.user.id));
       void context.queryClient.prefetchQuery(popularExerciseIdsQueryOptions(context.auth.user.id));
-      void context.queryClient.prefetchQuery(previousSetsQueryOptions);
       return;
     }
 
@@ -114,16 +132,16 @@ const calendarRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/calendar",
   validateSearch: validateCalendarSearch,
-  component: CalendarPage,
+  component: lazyRouteComponent(() => import("@/pages/calendar")),
 });
 
 const exercisesRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/exercises",
-  component: ExercisesPage,
+  component: lazyRouteComponent(() => import("@/pages/exercises")),
+  pendingComponent: ExerciseLibraryLoading,
   loader: ({ context }) => {
     if (context.auth.user) {
-      void context.queryClient.prefetchQuery(exerciseCatalogOptions(context.auth.user.id));
       void context.queryClient.prefetchQuery(anatomicalMusclesQueryOptions);
     }
   },
@@ -132,7 +150,7 @@ const exercisesRoute = createRoute({
 const exerciseNewRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/exercises/new",
-  component: ExerciseNewPage,
+  component: lazyRouteComponent(() => import("@/pages/exercise-new")),
   loader: ({ context }) => {
     if (context.auth.user) void context.queryClient.prefetchQuery(anatomicalMusclesQueryOptions);
   },
@@ -141,11 +159,11 @@ const exerciseNewRoute = createRoute({
 const workoutNewRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/workout/new",
-  component: WorkoutNewPage,
+  component: lazyRouteComponent(() => import("@/pages/workout-new")),
   loader: ({ context }) => {
     if (!context.auth.user) return;
-    void context.queryClient.prefetchQuery(exerciseCatalogOptions(context.auth.user.id));
     void context.queryClient.prefetchQuery(previousSetsQueryOptions);
+    void context.queryClient.prefetchQuery(profileQueryOptions);
   },
 });
 
@@ -153,24 +171,22 @@ const workoutDetailRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/workout/$id",
   validateSearch: validateWorkoutReturnSearch,
-  component: WorkoutDetailPage,
+  component: lazyRouteComponent(() => import("@/pages/workout-detail")),
+  pendingComponent: () => <WorkoutLoading view="detail" />,
 });
 
 const workoutEditRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/workout/$id/edit",
   validateSearch: validateWorkoutReturnSearch,
-  component: WorkoutEditPage,
+  component: lazyRouteComponent(() => import("@/pages/workout-edit")),
+  pendingComponent: () => <WorkoutLoading view="edit" />,
+  loader: ({ context }) => {
+    if (!context.auth.user) return;
+    void context.queryClient.prefetchQuery(previousSetsQueryOptions);
+    void context.queryClient.prefetchQuery(profileQueryOptions);
+  },
 });
-
-function validateWorkoutReturnSearch(search: Record<string, unknown>): { from?: string } {
-  return {
-    from:
-      typeof search.from === "string" && /^\/calendar(?:\?|$)/.test(search.from)
-        ? search.from
-        : undefined,
-  };
-}
 
 const progressRoute = createRoute({
   getParentRoute: () => appRoute,
@@ -182,9 +198,7 @@ const progressRoute = createRoute({
 const exerciseProgressRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/progress/exercise/$exerciseId",
-  validateSearch: (search: Record<string, unknown>) => ({
-    from: typeof search.from === "string" ? search.from : undefined,
-  }),
+  validateSearch: validateExerciseProgressSearch,
   component: lazyRouteComponent(() => import("@/pages/progress-exercise")),
   pendingComponent: ExerciseProgressLoading,
 });
@@ -192,7 +206,7 @@ const exerciseProgressRoute = createRoute({
 const settingsRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/settings",
-  component: SettingsPage,
+  component: lazyRouteComponent(() => import("@/pages/settings")),
   loader: ({ context }) => {
     if (context.auth.user) void context.queryClient.prefetchQuery(profileQueryOptions);
   },
@@ -229,7 +243,7 @@ const achievementsRoute = createRoute({
 const installRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/install",
-  component: InstallPage,
+  component: lazyRouteComponent(() => import("@/pages/install")),
 });
 
 // --- Route tree ---

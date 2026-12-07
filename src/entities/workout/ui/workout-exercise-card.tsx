@@ -14,123 +14,17 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
-  Field,
-  FieldDescription,
-  FieldGroup,
-  FieldLabel,
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
 } from "@/shared/ui";
 
 import { saveExerciseLogPreferences } from "../model/exercise-log-preferences";
 import { usesDoubleWeight } from "../model/metrics";
 import type { WorkoutAction } from "../model/reducer";
 import { formatRestTime } from "../model/rest-clock";
-import type {
-  ExerciseData,
-  ExerciseTrackingType,
-  PreviousSetData,
-  WorkoutExercise,
-} from "../model/types";
-import { TRACKING_TYPES } from "../model/workout-logging";
+import type { ExerciseData, PreviousSetData, WorkoutExercise } from "../model/types";
 import { ExerciseCardActions } from "./exercise-card-actions";
 import { ExerciseCardHeading } from "./exercise-card-heading";
+import { ExerciseOptionsForm } from "./exercise-options-form";
 import { SET_ROW_GRID, SetRow, TIMED_SET_ROW_GRID } from "./set-row";
-
-const REST_OPTIONS = [
-  { value: 0, label: "Без автоматичного таймера" },
-  ...[60, 90, 120, 180, 300, 600].map((seconds) => ({
-    value: seconds,
-    label: formatRestTime(seconds),
-  })),
-];
-
-function ExerciseOptions({
-  we,
-  onSave,
-}: {
-  we: WorkoutExercise;
-  onSave: (trackingType: ExerciseTrackingType, restSeconds: number) => void;
-}) {
-  const [trackingType, setTrackingType] = useState(we.trackingType);
-  const [restSeconds, setRestSeconds] = useState(we.restSeconds);
-  const hasCompletedSets = we.sets.some((set) => set.completed);
-  const trackingOptions = TRACKING_TYPES.filter(
-    (item) =>
-      item.value === "duration" ||
-      item.value === (we.exercise.equipment === "bodyweight" ? "bodyweight" : "weight-reps")
-  );
-  return (
-    <form
-      className="flex flex-col gap-6"
-      onSubmit={(event) => {
-        event.preventDefault();
-        onSave(trackingType, restSeconds);
-      }}
-    >
-      <FieldGroup>
-        <Field data-disabled={hasCompletedSets}>
-          <FieldLabel htmlFor={`tracking-${we.instanceId}`}>Формат запису</FieldLabel>
-          <Select
-            items={trackingOptions}
-            value={trackingType}
-            onValueChange={(value) => {
-              if (value) setTrackingType(value);
-            }}
-            disabled={hasCompletedSets}
-          >
-            <SelectTrigger id={`tracking-${we.instanceId}`}>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectGroup>
-                {trackingOptions.map((item) => (
-                  <SelectItem key={item.value} value={item.value}>
-                    {item.label}
-                  </SelectItem>
-                ))}
-              </SelectGroup>
-            </SelectContent>
-          </Select>
-          {hasCompletedSets && (
-            <FieldDescription>Формат можна змінити до виконання підходів.</FieldDescription>
-          )}
-        </Field>
-        <Field>
-          <FieldLabel htmlFor={`rest-${we.instanceId}`}>Відпочинок після підходу</FieldLabel>
-          <Select
-            items={REST_OPTIONS}
-            value={restSeconds}
-            onValueChange={(value) => {
-              if (value != null) setRestSeconds(value);
-            }}
-          >
-            <SelectTrigger id={`rest-${we.instanceId}`}>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectGroup>
-                {REST_OPTIONS.map((item) => (
-                  <SelectItem key={item.value} value={item.value}>
-                    {item.label}
-                  </SelectItem>
-                ))}
-              </SelectGroup>
-            </SelectContent>
-          </Select>
-          <FieldDescription>
-            Цей час використовується, коли автоматичний таймер увімкнений у профілі.
-          </FieldDescription>
-        </Field>
-      </FieldGroup>
-      <Button type="submit">Застосувати</Button>
-    </form>
-  );
-}
 
 interface WorkoutExerciseCardProps {
   we: WorkoutExercise;
@@ -142,8 +36,8 @@ interface WorkoutExerciseCardProps {
   onToggleCollapse: (id: string) => void;
   onOpenExerciseDetails: (exercise: ExerciseData) => void;
   dispatch: React.ActionDispatch<[action: WorkoutAction]>;
-  onMoveUp?: () => void;
-  onMoveDown?: () => void;
+  canMoveUp?: boolean;
+  canMoveDown?: boolean;
 }
 
 export const WorkoutExerciseCard = memo(function WorkoutExerciseCard({
@@ -156,8 +50,8 @@ export const WorkoutExerciseCard = memo(function WorkoutExerciseCard({
   onToggleCollapse,
   onOpenExerciseDetails,
   dispatch,
-  onMoveUp,
-  onMoveDown,
+  canMoveUp = false,
+  canMoveDown = false,
 }: WorkoutExerciseCardProps) {
   const { user } = useAuth();
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -187,8 +81,26 @@ export const WorkoutExerciseCard = memo(function WorkoutExerciseCard({
             exerciseName={we.exercise.name}
             onDelete={() => setConfirmOpen(true)}
             onSettings={() => setOptionsOpen(true)}
-            onMoveUp={onMoveUp}
-            onMoveDown={onMoveDown}
+            onMoveUp={
+              canMoveUp
+                ? () =>
+                    dispatch({
+                      type: "REORDER_EXERCISE",
+                      instanceId: we.instanceId,
+                      toIndex: exerciseIndex - 1,
+                    })
+                : undefined
+            }
+            onMoveDown={
+              canMoveDown
+                ? () =>
+                    dispatch({
+                      type: "REORDER_EXERCISE",
+                      instanceId: we.instanceId,
+                      toIndex: exerciseIndex + 1,
+                    })
+                : undefined
+            }
           />
         }
       />
@@ -253,6 +165,7 @@ export const WorkoutExerciseCard = memo(function WorkoutExerciseCard({
                     exerciseIndex,
                     set: updated,
                     autoTimer: autoRestTimer,
+                    now: Date.now(),
                   })
                 }
                 onDelete={() => {
@@ -309,8 +222,9 @@ export const WorkoutExerciseCard = memo(function WorkoutExerciseCard({
               <DialogTitle>Налаштування вправи</DialogTitle>
               <DialogDescription>{we.exercise.name}</DialogDescription>
             </DialogHeader>
-            <ExerciseOptions
-              we={we}
+            <ExerciseOptionsForm
+              exercise={we}
+              lockTrackingType={we.sets.some((set) => set.completed)}
               onSave={(trackingType, restSeconds) => {
                 saveExerciseLogPreferences(user?.id, we.exercise.id, { trackingType, restSeconds });
                 dispatch({

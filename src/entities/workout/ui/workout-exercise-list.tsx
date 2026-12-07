@@ -8,7 +8,7 @@ import {
 } from "@dnd-kit/dom";
 import { DragDropProvider } from "@dnd-kit/react";
 import { isSortable, useSortable } from "@dnd-kit/react/sortable";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { flushSync } from "react-dom";
 
 import { cn } from "@/shared/lib";
@@ -17,37 +17,41 @@ import type { WorkoutAction } from "../model/reducer";
 import type { ExerciseData, PreviousSetsMap, WorkoutExercise } from "../model/types";
 import { WorkoutExerciseCard } from "./workout-exercise-card";
 
-const accessibility = Accessibility.configure({
-  screenReaderInstructions: {
-    draggable:
-      "Натисни пробіл або Enter, щоб почати переміщення. Стрілками зміни позицію, пробілом або Enter підтвердь, Escape скасовує.",
-  },
-  announcements: {
-    dragstart({ operation: { source } }: DragStartEvent) {
-      return source ? `Переміщення вправи ${source.data?.name ?? ""} розпочато.` : undefined;
+function createAccessibilityPlugin() {
+  return Accessibility.configure({
+    screenReaderInstructions: {
+      draggable:
+        "Натисни пробіл або Enter, щоб почати переміщення. Стрілками зміни позицію, пробілом або Enter підтвердь, Escape скасовує.",
     },
-    dragover({ operation: { source } }: DragOverEvent) {
-      return isSortable(source) ? `Позиція ${source.index + 1}.` : undefined;
+    announcements: {
+      dragstart({ operation: { source } }: DragStartEvent) {
+        return source ? `Переміщення вправи ${source.data?.name ?? ""} розпочато.` : undefined;
+      },
+      dragover({ operation: { source } }: DragOverEvent) {
+        return isSortable(source) ? `Позиція ${source.index + 1}.` : undefined;
+      },
+      dragend({ operation: { source }, canceled }: DragEndEvent) {
+        if (!source) return;
+        if (canceled) return "Переміщення скасовано.";
+        return isSortable(source)
+          ? `Вправу ${source.data?.name ?? ""} переміщено на позицію ${source.index + 1}.`
+          : "Переміщення завершено.";
+      },
     },
-    dragend({ operation: { source }, canceled }: DragEndEvent) {
-      if (!source) return;
-      if (canceled) return "Переміщення скасовано.";
-      return isSortable(source)
-        ? `Вправу ${source.data?.name ?? ""} переміщено на позицію ${source.index + 1}.`
-        : "Переміщення завершено.";
-    },
-  },
-});
+  });
+}
 
-const pointerSensor = PointerSensor.configure({
-  activationConstraints: [new PointerActivationConstraints.Delay({ value: 350, tolerance: 8 })],
-  preventActivation(event, source) {
-    if (event.target instanceof Element && event.target.closest("[data-reorder-activation]")) {
-      return false;
-    }
-    return PointerSensor.defaults.preventActivation?.(event, source) ?? false;
-  },
-});
+function createPointerSensor() {
+  return PointerSensor.configure({
+    activationConstraints: [new PointerActivationConstraints.Delay({ value: 350, tolerance: 8 })],
+    preventActivation(event, source) {
+      if (event.target instanceof Element && event.target.closest("[data-reorder-activation]")) {
+        return false;
+      }
+      return PointerSensor.defaults.preventActivation?.(event, source) ?? false;
+    },
+  });
+}
 
 interface ExerciseListProps {
   exercises: WorkoutExercise[];
@@ -115,26 +119,8 @@ function SortableExercise({
         onToggleCollapse={onToggleCollapse}
         onOpenExerciseDetails={onOpenExerciseDetails}
         dispatch={dispatch}
-        onMoveUp={
-          index > 0
-            ? () =>
-                dispatch({
-                  type: "REORDER_EXERCISE",
-                  instanceId: we.instanceId,
-                  toIndex: index - 1,
-                })
-            : undefined
-        }
-        onMoveDown={
-          index < count - 1
-            ? () =>
-                dispatch({
-                  type: "REORDER_EXERCISE",
-                  instanceId: we.instanceId,
-                  toIndex: index + 1,
-                })
-            : undefined
-        }
+        canMoveUp={index > 0}
+        canMoveDown={index < count - 1}
       />
     </div>
   );
@@ -151,6 +137,8 @@ export function WorkoutExerciseList({
   dispatch,
 }: ExerciseListProps) {
   const [isReordering, setIsReordering] = useState(false);
+  const accessibility = useMemo(() => createAccessibilityPlugin(), []);
+  const pointerSensor = useMemo(() => createPointerSensor(), []);
   const prepareDrag = () => {
     flushSync(() => {
       setIsReordering(true);

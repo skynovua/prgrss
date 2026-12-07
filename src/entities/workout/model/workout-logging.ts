@@ -12,6 +12,8 @@ export const TRACKING_TYPES = [
   { value: "duration", label: "На час" },
 ] satisfies { value: ExerciseTrackingType; label: string }[];
 
+const setNumberFormatter = new Intl.NumberFormat("uk-UA");
+
 // Тип вимірювання задається ключем каталогу, а не перекладеною назвою вправи.
 const TIMED_EXERCISE_KEYS = new Set(["plank", "side-plank"]);
 
@@ -144,7 +146,7 @@ export function formatSetSummary(
     return `${set.durationS} с`;
   }
   if (set.reps == null) return null;
-  const weight = set.weight == null ? null : new Intl.NumberFormat("uk-UA").format(set.weight);
+  const weight = set.weight == null ? null : setNumberFormatter.format(set.weight);
   if (trackingType === "bodyweight" && !set.weight) return `${set.reps} повт.`;
   return weight == null ? `${set.reps} повт.` : `${weight} кг × ${set.reps}`;
 }

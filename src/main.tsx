@@ -1,13 +1,13 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { RouterProvider } from "@tanstack/react-router";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import ReactDOM from "react-dom/client";
 
 import { router } from "@/app";
+import { useMobileGestureGuard } from "@/app/lib/use-mobile-gesture-guard";
 import { startPwaUpdates } from "@/app/model/pwa-update-service";
 import { createSessionQueryClient } from "@/app/model/session-query-client";
 import { AppStartup } from "@/app/ui/app-startup";
-import { useMobileGestureGuard } from "@/app/use-mobile-gesture-guard";
 import { AuthProvider, useAuth } from "@/shared/auth";
 import { ThemeProvider } from "@/shared/theme";
 
@@ -24,9 +24,14 @@ export function AppRouter() {
 function SessionRouter() {
   const auth = useAuth();
   const [queryClient] = useState(createSessionQueryClient);
+  const isFirstMount = useRef(true);
 
   useEffect(() => {
-    router.invalidate();
+    if (isFirstMount.current) {
+      isFirstMount.current = false;
+      return;
+    }
+    void router.invalidate();
   }, [auth.loading, auth.user?.id]);
 
   useEffect(

@@ -14,8 +14,7 @@ import {
 import type { ReactNode } from "react";
 
 import { useAchievements } from "@/entities/achievement";
-import { useDashboard } from "@/pages/dashboard/model/use-dashboard";
-import { cn, getWeekDays, getWeekStartsOn, toDateKey, toLocalDateKey } from "@/shared/lib";
+import { cn, getWeekDays, getWeekStartsOn, toLocalDateKey, useTodayKey } from "@/shared/lib";
 import { useTheme } from "@/shared/theme";
 import {
   Badge,
@@ -40,9 +39,11 @@ import {
   Skeleton,
 } from "@/shared/ui";
 
+import { useDashboard } from "../model/use-dashboard";
 import { DashboardPrograms } from "./dashboard-programs";
 
 const LOCALE = "uk-UA";
+const weekPluralRules = new Intl.PluralRules(LOCALE);
 const WEEK_LABELS = {
   zero: "тижнів",
   one: "тиждень",
@@ -80,6 +81,7 @@ export default function DashboardPage() {
   const { data, isPending, isError, fetchStatus, refetch } = useDashboard();
   const { data: achievements } = useAchievements();
   const { resolvedTheme, setTheme } = useTheme();
+  const todayKey = useTodayKey();
 
   const profile = data?.profile;
   const newAchievementsCount = new Set(
@@ -89,7 +91,7 @@ export default function DashboardPage() {
       )
       .map((achievement) => achievement.familyKey)
   ).size;
-  const date = new Date().toLocaleDateString(LOCALE, {
+  const date = new Date(`${todayKey}T12:00:00`).toLocaleDateString(LOCALE, {
     weekday: "long",
     day: "numeric",
     month: "long",
@@ -186,7 +188,7 @@ export default function DashboardPage() {
       ) : isPending ? (
         <DashboardDataLoading onRetry={() => void refetch()} />
       ) : data ? (
-        <DashboardData data={data} />
+        <DashboardData data={data} todayKey={todayKey} />
       ) : (
         <PageError title="Не вдалося завантажити дані" onRetry={() => void refetch()} />
       )}
@@ -195,7 +197,13 @@ export default function DashboardPage() {
   );
 }
 
-function DashboardData({ data }: { data: NonNullable<ReturnType<typeof useDashboard>["data"]> }) {
+function DashboardData({
+  data,
+  todayKey,
+}: {
+  data: NonNullable<ReturnType<typeof useDashboard>["data"]>;
+  todayKey: string;
+}) {
   const { weekStats, prevWeekStats, calendarWorkouts, streak } = data;
   const volume =
     weekStats.volume >= 1000
@@ -230,7 +238,7 @@ function DashboardData({ data }: { data: NonNullable<ReturnType<typeof useDashbo
         </div>
       </section>
 
-      <WeekCalendar workouts={calendarWorkouts} streak={streak} />
+      <WeekCalendar workouts={calendarWorkouts} streak={streak} todayKey={todayKey} />
     </>
   );
 }
@@ -290,10 +298,17 @@ function WeekStat({ value, label, diff }: { value: string; label: string; diff: 
   );
 }
 
-function WeekCalendar({ workouts, streak }: { workouts: CalendarWorkout[]; streak: number }) {
+function WeekCalendar({
+  workouts,
+  streak,
+  todayKey,
+}: {
+  workouts: CalendarWorkout[];
+  streak: number;
+  todayKey: string;
+}) {
   const navigate = useNavigate();
-  const today = new Date();
-  const todayKey = toDateKey(today);
+  const today = new Date(`${todayKey}T12:00:00`);
   const days = getWeekDays(today, {
     locale: LOCALE,
     weekStartsOn: getWeekStartsOn(LOCALE),
@@ -405,8 +420,8 @@ function WeekCalendar({ workouts, streak }: { workouts: CalendarWorkout[]; strea
         {streak > 0 && (
           <p className="text-muted-foreground mt-4 flex items-center gap-2 border-t pt-4 text-sm">
             <Zap className="text-primary size-4" />
-            {streak} {WEEK_LABELS[new Intl.PluralRules(LOCALE).select(streak)]} поспіль. Продовжуй у
-            своєму темпі.
+            {streak} {WEEK_LABELS[weekPluralRules.select(streak)]} поспіль. Продовжуй у своєму
+            темпі.
           </p>
         )}
       </CardContent>

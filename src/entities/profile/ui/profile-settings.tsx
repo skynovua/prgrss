@@ -1,11 +1,9 @@
 import { Camera, Check, Dumbbell, Loader2, UserRound } from "lucide-react";
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 
-import { useUpdateProfile, useUploadAvatar } from "@/entities/profile";
-import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui";
-import { Input } from "@/shared/ui";
-import { Button } from "@/shared/ui";
-import { Switch } from "@/shared/ui";
+import { Button, Card, CardContent, CardHeader, CardTitle, Input, Switch } from "@/shared/ui";
+
+import { useUpdateProfile, useUploadAvatar } from "../hooks/use-profile";
 
 interface ProfileSettingsProps {
   name: string;
@@ -23,14 +21,27 @@ export function ProfileSettings({
   const nameMutation = useUpdateProfile();
   const timerMutation = useUpdateProfile();
   const uploadAvatarMutation = useUploadAvatar();
-  const [name, setName] = useState(initialName);
-  const [avatarUrl, setAvatarUrl] = useState(initialAvatarUrl);
+  const [draftName, setDraftName] = useState<string | null>(null);
+  const [uploadedAvatarUrl, setUploadedAvatarUrl] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const nameChanged = name.trim() !== initialName;
+  const nameInputId = useId();
+  const emailInputId = useId();
+  const autoRestSwitchId = useId();
+
+  const name = draftName ?? initialName;
+  const avatarUrl = uploadedAvatarUrl ?? initialAvatarUrl;
+  const trimmedName = name.trim();
+  const nameChanged = trimmedName !== initialName.trim();
+  const canSaveName = Boolean(trimmedName) && nameChanged;
 
   function handleSaveName() {
-    if (!nameChanged) return;
-    nameMutation.mutate({ name });
+    if (!canSaveName) return;
+    nameMutation.mutate(
+      { name: trimmedName },
+      {
+        onSuccess: () => setDraftName(null),
+      }
+    );
   }
 
   function handleAvatarChange(e: React.ChangeEvent<HTMLInputElement>) {
@@ -38,7 +49,7 @@ export function ProfileSettings({
     if (!file) return;
 
     uploadAvatarMutation.mutate(file, {
-      onSuccess: (newUrl) => setAvatarUrl(newUrl),
+      onSuccess: (newUrl) => setUploadedAvatarUrl(newUrl),
       onSettled: () => {
         if (fileInputRef.current) fileInputRef.current.value = "";
       },
@@ -49,7 +60,7 @@ export function ProfileSettings({
     timerMutation.mutate({ auto_rest_timer: checked });
   }
 
-  const initials = (name || "А").charAt(0).toUpperCase();
+  const initials = (trimmedName || "А").charAt(0).toUpperCase();
 
   return (
     <div className="flex flex-col gap-4">
@@ -103,18 +114,21 @@ export function ProfileSettings({
         </CardHeader>
         <CardContent className="flex flex-col gap-4 p-4 pt-0">
           <div className="flex flex-col gap-2">
-            <label className="text-sm font-medium">Ім&apos;я</label>
+            <label htmlFor={nameInputId} className="text-sm font-medium">
+              Ім&apos;я
+            </label>
             <div className="flex gap-2">
               <Input
+                id={nameInputId}
                 value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="Ваше ім'я"
+                onChange={(e) => setDraftName(e.target.value)}
+                placeholder="Твоє ім’я"
               />
               <Button
                 size="icon"
                 onClick={handleSaveName}
-                disabled={!nameChanged || nameMutation.isPending}
-                aria-label="Зберегти ім'я"
+                disabled={!canSaveName || nameMutation.isPending}
+                aria-label="Зберегти ім’я"
               >
                 {nameMutation.isPending ? <Loader2 className="animate-spin" /> : <Check />}
               </Button>
@@ -122,8 +136,10 @@ export function ProfileSettings({
           </div>
 
           <div className="flex flex-col gap-2">
-            <label className="text-sm font-medium">Email</label>
-            <Input value={email} disabled />
+            <label htmlFor={emailInputId} className="text-sm font-medium">
+              Email
+            </label>
+            <Input id={emailInputId} value={email} disabled />
           </div>
         </CardContent>
       </Card>
@@ -137,13 +153,14 @@ export function ProfileSettings({
         </CardHeader>
         <CardContent className="p-4 pt-0">
           <div className="flex items-center justify-between gap-4 rounded-xl border px-3 py-3">
-            <div className="min-w-0">
-              <p className="text-sm font-medium">Таймер відпочинку</p>
-              <p className="text-muted-foreground mt-1 text-xs">
+            <label htmlFor={autoRestSwitchId} className="min-w-0 cursor-pointer">
+              <span className="block text-sm font-medium">Таймер відпочинку</span>
+              <span className="text-muted-foreground mt-1 block text-xs">
                 Автоматично показувати після підходу
-              </p>
-            </div>
+              </span>
+            </label>
             <Switch
+              id={autoRestSwitchId}
               checked={autoRestTimer}
               onCheckedChange={handleAutoTimerChange}
               disabled={timerMutation.isPending}

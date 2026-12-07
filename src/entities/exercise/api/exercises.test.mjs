@@ -6,7 +6,7 @@ registerHooks({
   resolve(specifier, context, nextResolve) {
     if (specifier === "@/shared/api") {
       return {
-        url: "data:text/javascript,export const supabase = { rpc: (...args) => globalThis.__exerciseTestRpc(...args), from: (...args) => globalThis.__exerciseTestFrom(...args), auth: { getUser: () => globalThis.__exerciseTestGetUser() } }",
+        url: "data:text/javascript,export const supabase = { rpc: (...args) => globalThis.__exerciseTestRpc(...args), from: (...args) => globalThis.__exerciseTestFrom(...args), auth: { getSession: () => globalThis.__exerciseTestGetSession() } }",
         shortCircuit: true,
       };
     }
@@ -85,7 +85,10 @@ test("видаляє з каталогу лише активну власну в
     select: (value) => (calls.push(["select", value]), query),
     maybeSingle: async () => ({ data: { id: "exercise-id" }, error: null }),
   };
-  globalThis.__exerciseTestGetUser = async () => ({ data: { user: { id: "owner" } }, error: null });
+  globalThis.__exerciseTestGetSession = async () => ({
+    data: { session: { user: { id: "owner" } } },
+    error: null,
+  });
   globalThis.__exerciseTestFrom = (table) => (calls.push(["from", table]), query);
 
   await archiveExercise("exercise-id");
@@ -107,7 +110,10 @@ test("не повідомляє про успішне видалення, якщ
     select: () => query,
     maybeSingle: async () => ({ data: null, error: null }),
   };
-  globalThis.__exerciseTestGetUser = async () => ({ data: { user: { id: "owner" } }, error: null });
+  globalThis.__exerciseTestGetSession = async () => ({
+    data: { session: { user: { id: "owner" } } },
+    error: null,
+  });
   globalThis.__exerciseTestFrom = () => query;
   await assert.rejects(archiveExercise("other-exercise"), /неможливо видалити/);
 });

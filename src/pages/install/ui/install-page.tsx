@@ -1,4 +1,6 @@
+import { Link } from "@tanstack/react-router";
 import {
+  ChevronLeft,
   Download,
   Monitor,
   MoreVertical,
@@ -10,9 +12,9 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 
+import { useAuth } from "@/shared/auth";
 import { detectPlatform, isStandalone, type Platform } from "@/shared/lib";
-import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui";
-import { Button, PageHeader } from "@/shared/ui";
+import { Button, Card, CardContent, CardHeader, CardTitle, PageHeader } from "@/shared/ui";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -20,9 +22,11 @@ interface BeforeInstallPromptEvent extends Event {
 }
 
 export default function InstallPage() {
+  const { user } = useAuth();
   const [platform] = useState<Platform>(() => detectPlatform());
   const [installed, setInstalled] = useState(() => isStandalone());
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+  const backTo = user ? "/settings" : "/login";
 
   useEffect(() => {
     const handler = (e: Event) => {
@@ -43,12 +47,25 @@ export default function InstallPage() {
     setDeferredPrompt(null);
   };
 
+  const header = (
+    <PageHeader className="-mx-4 gap-2 px-4 md:-mx-4 md:px-4">
+      <Button
+        variant="ghost"
+        size="icon"
+        render={<Link to={backTo} />}
+        nativeButton={false}
+        aria-label="Повернутися назад"
+      >
+        <ChevronLeft />
+      </Button>
+      <h1 className="text-xl font-medium tracking-tight">Встановлення</h1>
+    </PageHeader>
+  );
+
   if (installed) {
     return (
-      <div className="flex min-h-screen flex-col gap-6 px-4 pt-[env(safe-area-inset-top)] pb-4">
-        <PageHeader className="-mx-4 px-4 md:-mx-4 md:px-4">
-          <h1 className="text-xl font-medium tracking-tight">Встановлення</h1>
-        </PageHeader>
+      <div className="mx-auto flex min-h-screen w-full max-w-3xl flex-col gap-6 px-4 pt-[env(safe-area-inset-top)] pb-4">
+        {header}
         <Card className="overflow-hidden p-0">
           <CardContent className="relative px-4 py-5 text-center">
             <div className="from-muted absolute inset-x-0 top-0 h-24 bg-linear-to-b to-transparent" />
@@ -57,9 +74,9 @@ export default function InstallPage() {
                 <Download className="h-6 w-6" />
               </div>
               <div className="space-y-1.5">
-                <h2 className="text-2xl font-bold tracking-tight">PRGRSS already installed</h2>
+                <h2 className="text-2xl font-bold tracking-tight">PRGRSS уже встановлено</h2>
                 <p className="text-muted-foreground mx-auto max-w-sm text-sm leading-relaxed">
-                  Застосунок уже працює на цьому пристрої як окремий app experience.
+                  Застосунок уже працює на цьому пристрої в окремому режимі.
                 </p>
               </div>
             </div>
@@ -70,10 +87,8 @@ export default function InstallPage() {
   }
 
   return (
-    <div className="flex flex-1 flex-col gap-6 px-4 pt-[env(safe-area-inset-top)] pb-4">
-      <PageHeader className="-mx-4 px-4 md:-mx-4 md:px-4">
-        <h1 className="text-xl font-medium tracking-tight">Встановлення</h1>
-      </PageHeader>
+    <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-4 pt-[env(safe-area-inset-top)] pb-4">
+      {header}
       <Card className="overflow-hidden p-0">
         <CardContent className="relative px-4 py-5 text-center">
           <div className="from-muted absolute inset-x-0 top-0 h-24 bg-linear-to-b to-transparent" />
@@ -84,20 +99,20 @@ export default function InstallPage() {
             <div className="space-y-2">
               <div className="flex items-center justify-center gap-2">
                 <span className="bg-muted text-muted-foreground rounded-full px-2.5 py-1 text-[10px] font-semibold tracking-[0.14em] uppercase">
-                  App Install
+                  Встановлення
                 </span>
               </div>
               <h2 className="text-2xl font-bold tracking-tight">Встанови PRGRSS</h2>
               <p className="text-muted-foreground mx-auto max-w-sm text-sm leading-relaxed">
-                Додай застосунок на головний екран, щоб запускати його миттєво і користуватись ним
-                як окремим тренувальним app.
+                Додай застосунок на головний екран, щоб запускати його миттєво й користуватися як
+                окремим тренувальним застосунком.
               </p>
             </div>
 
             <div className="grid w-full grid-cols-3 gap-3">
               <BenefitPill icon={<Zap className="h-4 w-4" />} label="Швидкий старт" />
               <BenefitPill icon={<Smartphone className="h-4 w-4" />} label="Завжди поруч" />
-              <BenefitPill icon={<Sparkles className="h-4 w-4" />} label="App mode" />
+              <BenefitPill icon={<Sparkles className="h-4 w-4" />} label="Як застосунок" />
             </div>
           </div>
         </CardContent>
@@ -117,7 +132,7 @@ export default function InstallPage() {
               Встановити додаток
             </Button>
             <p className="text-muted-foreground text-center text-sm">
-              Браузер уже готовий показати native install prompt.
+              Браузер уже готовий відкрити вікно встановлення.
             </p>
           </CardContent>
         </Card>
@@ -189,7 +204,7 @@ export default function InstallPage() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
               <Monitor className="h-5 w-5" />
-              Комп'ютер (Chrome / Edge)
+              Комп’ютер (Chrome / Edge)
             </CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">

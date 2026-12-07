@@ -32,3 +32,32 @@ test("швидке читання та його помилка не підмін
   );
   t.mock.timers.tick(30_000);
 });
+
+test("timeout і зовнішній AbortSignal скасовують переданий signal", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  let capturedSignal;
+  const pending = withQueryTimeout((signal) => {
+    capturedSignal = signal;
+    return new Promise(() => {});
+  });
+  await Promise.resolve();
+  assert.equal(capturedSignal.aborted, false);
+  const rejected = assert.rejects(pending, QueryTimeoutError);
+  t.mock.timers.tick(20_000);
+  await rejected;
+  assert.equal(capturedSignal.aborted, true);
+
+  const external = new AbortController();
+  let externalChild;
+  const aborted = withQueryTimeout(
+    (signal) => {
+      externalChild = signal;
+      return Promise.resolve("ok");
+    },
+    20_000,
+    external.signal
+  );
+  external.abort(new Error("cancelled"));
+  await aborted;
+  assert.equal(externalChild.aborted, true);
+});

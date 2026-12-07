@@ -1,12 +1,13 @@
 import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
-import { fetchProfile, updateProfile, uploadAvatar } from "@/entities/profile";
 import { withQueryTimeout } from "@/shared/api";
+
+import { fetchProfile, updateProfile, uploadAvatar } from "../api/profile";
 
 export const profileQueryOptions = queryOptions({
   queryKey: ["profile"],
-  queryFn: () => withQueryTimeout(fetchProfile),
+  queryFn: ({ signal }) => withQueryTimeout(fetchProfile, undefined, signal),
 });
 
 export function useProfile() {

@@ -1,8 +1,8 @@
-import type { ExerciseData, PreviousSetsMap, WorkoutExercise } from "@/entities/workout";
-import { buildSaveWorkoutPayload, toWorkoutOperationError } from "@/entities/workout";
 import { supabase } from "@/shared/api";
 
+import type { ExerciseData, PreviousSetsMap, WorkoutExercise } from "../model/types";
 import { orderWorkoutSets } from "../model/workout-order";
+import { buildSaveWorkoutPayload, toWorkoutOperationError } from "./workout-rpc";
 
 type ExerciseSummary = ExerciseData;
 
@@ -69,18 +69,16 @@ export async function deleteWorkout(workoutId: string) {
   if (error) throw toWorkoutOperationError(error, "delete");
 }
 
-export async function deleteSetFromWorkout(setId: string) {
-  await supabase.from("sets").delete().eq("id", setId);
-}
-
-export async function fetchWorkoutDetail(id: string) {
-  const { data: workout, error } = await supabase
+export async function fetchWorkoutDetail(id: string, signal?: AbortSignal) {
+  let query = supabase
     .from("workouts")
     .select(
       "*, sets(id, set_number, weight, reps, rpe, duration_s, notes, exercise_id, exercises(id, name, muscle_group, equipment, catalog_key, exercise_muscles(activation_score, anatomical_muscles(key, name, muscle_group, sort_order))))"
     )
-    .eq("id", id)
-    .maybeSingle();
+    .eq("id", id);
+  if (signal) query = query.abortSignal(signal);
+
+  const { data: workout, error } = await query.maybeSingle();
 
   if (error) throw error;
   if (!workout) return null;
@@ -128,12 +126,16 @@ export async function fetchWorkoutDetail(id: string) {
   };
 }
 
-export async function fetchPreviousSets() {
-  const { data: lastSets, error } = await supabase
+export async function fetchPreviousSets(signal?: AbortSignal) {
+  // Після застосування міграції 00041 і `pnpm db:types` перевести на `supabase.rpc("get_latest_exercise_sets")`.
+  let query = supabase
     .from("sets")
     .select("exercise_id, set_number, weight, reps, rpe, duration_s, workouts!inner(started_at)")
     .order("created_at", { ascending: false })
     .limit(500);
+  if (signal) query = query.abortSignal(signal);
+
+  const { data: lastSets, error } = await query;
 
   if (error) throw error;
 

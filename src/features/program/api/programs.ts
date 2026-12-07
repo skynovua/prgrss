@@ -25,7 +25,7 @@ export async function saveProgram(
   exercises: WorkoutExercise[],
   id?: string
 ) {
-  const workoutTemplate = JSON.parse(JSON.stringify(exercises)) as Json;
+  const workoutTemplate = JSON.parse(JSON.stringify(exercises)) as NonNullable<Json>;
   const values = { name: name.trim(), is_template: true, workout_template: workoutTemplate };
   if (!values.name || !exercises.length) throw new Error("Додай назву та хоча б одну вправу");
   const query = supabase.from("programs");

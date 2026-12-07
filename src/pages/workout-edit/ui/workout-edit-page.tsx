@@ -2,8 +2,14 @@ import { useParams, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
 
 import { ExerciseDetailsById, useExercises } from "@/entities/exercise";
-import { type ExerciseData, WorkoutEditor, WorkoutLoading } from "@/entities/workout";
-import { usePreviousSets, useWorkoutDetail } from "@/entities/workout";
+import { useProfile } from "@/entities/profile";
+import {
+  type ExerciseData,
+  usePreviousSets,
+  useWorkoutDetail,
+  WorkoutEditor,
+  WorkoutLoading,
+} from "@/entities/workout";
 import { PageError, RefreshNotice } from "@/shared/ui";
 
 export default function WorkoutEditPage() {
@@ -24,6 +30,7 @@ export default function WorkoutEditPage() {
     refetch: refetchExercises,
   } = useExercises();
   const { data: previousSets } = usePreviousSets();
+  const { data: profile } = useProfile();
 
   if (!id)
     return (
@@ -66,6 +73,7 @@ export default function WorkoutEditPage() {
         exercises={data.exercises}
         allExercises={allExercises}
         previousSets={previousSets ?? {}}
+        autoRestTimer={profile?.autoRestTimer ?? true}
         returnSearch={{ from }}
         onOpenExerciseDetails={setDetailsTarget}
       />

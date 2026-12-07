@@ -1,11 +1,10 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, Check, Timer } from "lucide-react";
-import { lazy, Suspense, useReducer, useState } from "react";
+import { useCallback, useReducer, useState } from "react";
 import { toast } from "sonner";
 
-import { useProfile } from "@/entities/profile";
 import { useAuth } from "@/shared/auth";
-import { Button } from "@/shared/ui";
+import { Button, PageHeader } from "@/shared/ui";
 
 import { useUpdateWorkout } from "../hooks/use-workouts";
 import { getExerciseLogPreferences } from "../model/exercise-log-preferences";
@@ -22,14 +21,10 @@ import type {
 import { getExerciseTrackingType, getWorkoutReview } from "../model/workout-logging";
 import { ExercisePicker } from "./exercise-picker";
 import { RestTimer } from "./rest-timer";
+import { WorkoutExerciseList } from "./workout-exercise-list";
 import { WorkoutFinishDialog } from "./workout-finish-dialog";
-import { WorkoutExerciseListLoading } from "./workout-loading";
 
-const WorkoutExerciseList = lazy(() =>
-  import("./workout-exercise-list").then(({ WorkoutExerciseList }) => ({
-    default: WorkoutExerciseList,
-  }))
-);
+const volumeFormatter = new Intl.NumberFormat("uk-UA", { maximumFractionDigits: 1 });
 
 function workoutToEditorState(
   workout: WorkoutWithSets,
@@ -75,6 +70,7 @@ interface WorkoutEditorProps {
   exercises: ExerciseData[];
   allExercises: Exercise[];
   previousSets?: PreviousSetsMap;
+  autoRestTimer?: boolean;
   returnSearch?: { from?: string };
   onOpenExerciseDetails: (exercise: ExerciseData) => void;
 }
@@ -84,13 +80,13 @@ export function WorkoutEditor({
   exercises,
   allExercises,
   previousSets,
+  autoRestTimer = true,
   returnSearch,
   onOpenExerciseDetails,
 }: WorkoutEditorProps) {
   const { user } = useAuth();
   const navigate = useNavigate();
   const updateMutation = useUpdateWorkout();
-  const { data: profile } = useProfile();
   const [state, dispatch] = useReducer(workoutReducer, undefined, () => ({
     ...createInitialState(),
     workoutId: workout.id,
@@ -105,6 +101,14 @@ export function WorkoutEditor({
   );
   const [reviewOpen, setReviewOpen] = useState(false);
   const review = getWorkoutReview(workoutExercises);
+
+  const toggleCollapse = useCallback((id: string) => {
+    setCollapsedCards((current) => ({ ...current, [id]: !current[id] }));
+  }, []);
+
+  const collapseAll = useCallback(() => {
+    setCollapsedCards(Object.fromEntries(workoutExercises.map((we) => [we.instanceId, true])));
+  }, [workoutExercises]);
 
   const handleSave = async (details: { name: string; notes: string }) => {
     if (state.saving || review.completedSets === 0 || review.invalidSets.length > 0) return;
@@ -126,7 +130,7 @@ export function WorkoutEditor({
 
   return (
     <div className="flex flex-1 flex-col gap-5 p-4 pb-[calc(17rem+env(safe-area-inset-bottom))]">
-      <header className="border-border/30 bg-background/50 before:bg-background sticky top-[env(safe-area-inset-top,0px)] z-30 -mx-4 -mt-4 flex items-center gap-2 border-b px-4 pt-4 pb-4 backdrop-blur-md before:pointer-events-none before:absolute before:inset-x-0 before:-top-[env(safe-area-inset-top,0px)] before:h-[env(safe-area-inset-top,0px)] before:content-['']">
+      <PageHeader className="-mx-4 -mt-4 gap-2 px-4 pb-4 md:-mx-4 md:px-4">
         <Button
           variant="ghost"
           size="icon"
@@ -140,10 +144,7 @@ export function WorkoutEditor({
           <h1 className="text-xl font-medium">Редагування</h1>
           <p className="text-muted-foreground mt-1 text-xs">
             Підходи: {review.completedSets} ·{" "}
-            {new Intl.NumberFormat("uk-UA", { maximumFractionDigits: 1 }).format(
-              getWorkoutVolume(workoutExercises)
-            )}{" "}
-            кг
+            {volumeFormatter.format(getWorkoutVolume(workoutExercises))} кг
           </p>
         </div>
         <Button
@@ -154,36 +155,21 @@ export function WorkoutEditor({
         >
           <Timer />
         </Button>
-      </header>
-      <Suspense
-        fallback={
-          <WorkoutExerciseListLoading
-            exercises={workoutExercises}
-            collapsedCards={collapsedCards}
-          />
-        }
-      >
-        <WorkoutExerciseList
-          exercises={workoutExercises}
-          previousSets={previousSets}
-          autoRestTimer={profile?.autoRestTimer ?? true}
-          collapsedCards={collapsedCards}
-          onToggleCollapse={(id) =>
-            setCollapsedCards((current) => ({ ...current, [id]: !current[id] }))
-          }
-          onOpenExerciseDetails={onOpenExerciseDetails}
-          onCollapseAll={() =>
-            setCollapsedCards(
-              Object.fromEntries(workoutExercises.map((we) => [we.instanceId, true]))
-            )
-          }
-          dispatch={dispatch}
-        />
-      </Suspense>
+      </PageHeader>
+      <WorkoutExerciseList
+        exercises={workoutExercises}
+        previousSets={previousSets}
+        autoRestTimer={autoRestTimer}
+        collapsedCards={collapsedCards}
+        onToggleCollapse={toggleCollapse}
+        onOpenExerciseDetails={onOpenExerciseDetails}
+        onCollapseAll={collapseAll}
+        dispatch={dispatch}
+      />
       <ExercisePicker
         exercises={allExercises}
-        onSelect={(exercises) =>
-          exercises.forEach((exercise) =>
+        onSelect={(selectedExercises) =>
+          selectedExercises.forEach((exercise) =>
             dispatch({
               type: "ADD_EXERCISE",
               exercise,

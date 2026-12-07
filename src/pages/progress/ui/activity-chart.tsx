@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/shared/ui";
@@ -13,6 +14,11 @@ const UNIT_LABELS = {
 };
 
 export function ActivityChart({ timeline }: { timeline: Timeline }) {
+  const pointByKey = useMemo(
+    () => new Map(timeline.points.map((point) => [point.key, point])),
+    [timeline.points]
+  );
+
   return (
     <Card className="gap-4 py-5">
       <CardHeader className="gap-2 px-5">
@@ -41,9 +47,7 @@ export function ActivityChart({ timeline }: { timeline: Timeline }) {
               minTickGap={24}
               tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
               tickMargin={10}
-              tickFormatter={(key) =>
-                timeline.points.find((point) => point.key === key)?.label ?? key
-              }
+              tickFormatter={(key) => pointByKey.get(String(key))?.label ?? String(key)}
             />
             <YAxis
               allowDecimals={false}
@@ -62,9 +66,7 @@ export function ActivityChart({ timeline }: { timeline: Timeline }) {
                 color: "var(--popover-foreground)",
                 fontSize: 12,
               }}
-              labelFormatter={(key) =>
-                timeline.points.find((point) => point.key === key)?.range ?? key
-              }
+              labelFormatter={(key) => pointByKey.get(String(key))?.range ?? String(key)}
               formatter={(value) => [
                 formatCount(Number(value), ["тренування", "тренування", "тренувань"]),
                 "Завершено",
