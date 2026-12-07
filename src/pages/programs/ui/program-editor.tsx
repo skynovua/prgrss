@@ -1,11 +1,10 @@
 import { useBlocker } from "@tanstack/react-router";
-import { ArrowLeft, Plus, Trash2 } from "lucide-react";
+import { ArrowLeft, Plus } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { useExercises } from "@/entities/exercise";
 import {
   createWorkoutSet,
-  ExerciseCardActions,
   ExerciseOptionsForm,
   getExerciseLogPreferences,
   type LocalSet,
@@ -16,8 +15,6 @@ import { exerciseForProgram } from "@/features/program";
 import { useAuth } from "@/shared/auth";
 import {
   Button,
-  Card,
-  CardContent,
   ConfirmDialog,
   Dialog,
   DialogContent,
@@ -32,6 +29,7 @@ import {
 import { ExercisePicker } from "@/widgets/exercise-picker";
 
 import { moveProgramExercise, updateProgramExerciseOptions } from "../model/program-editor";
+import { ProgramEditorExerciseCard } from "./program-editor-exercise-card";
 import { ProgramMuscles } from "./program-muscles";
 
 interface ProgramEditorProps {
@@ -166,119 +164,42 @@ export function ProgramEditor({
             </p>
           </div>
           {exercises.map((exercise, exerciseIndex) => (
-            <Card key={exercise.instanceId} size="sm">
-              <CardContent className="flex flex-col gap-3">
-                <div className="flex items-start gap-2">
-                  <h3 className="min-w-0 flex-1 text-sm font-semibold">{exercise.exercise.name}</h3>
-                  <ExerciseCardActions
-                    exerciseId={exercise.exercise.id}
-                    exerciseName={exercise.exercise.name}
-                    onSettings={() => setOptionsTarget(exercise.instanceId)}
-                    onMoveUp={
-                      exerciseIndex > 0
-                        ? () =>
-                            setExercises((current) =>
-                              moveProgramExercise(current, exerciseIndex, exerciseIndex - 1)
-                            )
-                        : undefined
-                    }
-                    onMoveDown={
-                      exerciseIndex < exercises.length - 1
-                        ? () =>
-                            setExercises((current) =>
-                              moveProgramExercise(current, exerciseIndex, exerciseIndex + 1)
-                            )
-                        : undefined
-                    }
-                    onDelete={() =>
-                      setExercises((current) => current.filter((_, i) => i !== exerciseIndex))
-                    }
-                  />
-                </div>
-                {exercise.sets.map((set, setIndex) => (
-                  <div key={set.id} className="flex items-end gap-2">
-                    <span className="text-muted-foreground flex h-11 w-7 shrink-0 items-center justify-center text-sm tabular-nums">
-                      {setIndex + 1}
-                    </span>
-                    {exercise.trackingType === "duration" ? (
-                      <Field className="min-w-0">
-                        <FieldLabel htmlFor={`${set.id}-duration`}>Секунди</FieldLabel>
-                        <Input
-                          id={`${set.id}-duration`}
-                          type="number"
-                          min="1"
-                          max="86400"
-                          step="1"
-                          value={set.durationS ?? ""}
-                          onChange={(event) =>
-                            updateSet(exerciseIndex, setIndex, "durationS", event.target.value)
-                          }
-                        />
-                      </Field>
-                    ) : (
-                      <>
-                        <Field className="min-w-0">
-                          <FieldLabel htmlFor={`${set.id}-weight`}>Кг</FieldLabel>
-                          <Input
-                            id={`${set.id}-weight`}
-                            type="number"
-                            min="0"
-                            max="9999.99"
-                            step="0.01"
-                            value={set.weight ?? ""}
-                            onChange={(event) =>
-                              updateSet(exerciseIndex, setIndex, "weight", event.target.value)
-                            }
-                          />
-                        </Field>
-                        <Field className="min-w-0">
-                          <FieldLabel htmlFor={`${set.id}-reps`}>Повторення</FieldLabel>
-                          <Input
-                            id={`${set.id}-reps`}
-                            type="number"
-                            min="1"
-                            max="999"
-                            step="1"
-                            value={set.reps ?? ""}
-                            onChange={(event) =>
-                              updateSet(exerciseIndex, setIndex, "reps", event.target.value)
-                            }
-                          />
-                        </Field>
-                      </>
-                    )}
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      disabled={exercise.sets.length === 1}
-                      aria-label={`Видалити підхід ${setIndex + 1} вправи ${exercise.exercise.name}`}
-                      onClick={() =>
-                        updateSets(exerciseIndex, (sets) =>
-                          sets
-                            .filter((_, i) => i !== setIndex)
-                            .map((item, i) => ({ ...item, setNumber: i + 1 }))
-                        )
-                      }
-                    >
-                      <Trash2 />
-                    </Button>
-                  </div>
-                ))}
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() =>
-                    updateSets(exerciseIndex, (sets, item) => [
-                      ...sets,
-                      createWorkoutSet(item.trackingType, sets.length + 1, sets.at(-1)),
-                    ])
-                  }
-                >
-                  <Plus data-icon="inline-start" /> Додати підхід
-                </Button>
-              </CardContent>
-            </Card>
+            <ProgramEditorExerciseCard
+              key={exercise.instanceId}
+              exercise={exercise}
+              canMoveUp={exerciseIndex > 0}
+              canMoveDown={exerciseIndex < exercises.length - 1}
+              onOpenSettings={() => setOptionsTarget(exercise.instanceId)}
+              onMoveUp={() =>
+                setExercises((current) =>
+                  moveProgramExercise(current, exerciseIndex, exerciseIndex - 1)
+                )
+              }
+              onMoveDown={() =>
+                setExercises((current) =>
+                  moveProgramExercise(current, exerciseIndex, exerciseIndex + 1)
+                )
+              }
+              onDelete={() =>
+                setExercises((current) => current.filter((_, i) => i !== exerciseIndex))
+              }
+              onUpdateSet={(setIndex, field, value) =>
+                updateSet(exerciseIndex, setIndex, field, value)
+              }
+              onDeleteSet={(setIndex) =>
+                updateSets(exerciseIndex, (sets) =>
+                  sets
+                    .filter((_, i) => i !== setIndex)
+                    .map((item, i) => ({ ...item, setNumber: i + 1 }))
+                )
+              }
+              onAddSet={() =>
+                updateSets(exerciseIndex, (sets, item) => [
+                  ...sets,
+                  createWorkoutSet(item.trackingType, sets.length + 1, sets.at(-1)),
+                ])
+              }
+            />
           ))}
           <ExercisePicker
             trigger={

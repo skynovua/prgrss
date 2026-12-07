@@ -1,38 +1,18 @@
-import { Link, useNavigate } from "@tanstack/react-router";
-import {
-  ArrowDown,
-  ArrowUp,
-  Award,
-  ChevronRight,
-  Dumbbell,
-  Moon,
-  Plus,
-  Sun,
-  User,
-  Zap,
-} from "lucide-react";
-import type { ReactNode } from "react";
+import { Link } from "@tanstack/react-router";
+import { Award, Dumbbell, Moon, Plus, Sun, User } from "lucide-react";
 
 import { useAchievements } from "@/entities/achievement";
-import { cn, getWeekDays, getWeekStartsOn, toLocalDateKey, useTodayKey } from "@/shared/lib";
+import { cn, useTodayKey } from "@/shared/lib";
 import { useTheme } from "@/shared/theme";
 import {
   Badge,
   Button,
   buttonVariants,
   Card,
-  CardContent,
   CardDescription,
   CardFooter,
   CardHeader,
   CardTitle,
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuTrigger,
-  LoadingNotice,
   PageError,
   PageHeader,
   RefreshNotice,
@@ -40,42 +20,10 @@ import {
 } from "@/shared/ui";
 
 import { useDashboard } from "../model/use-dashboard";
+import { DashboardData, DashboardDataLoading } from "./dashboard-data";
 import { DashboardPrograms } from "./dashboard-programs";
 
 const LOCALE = "uk-UA";
-const weekPluralRules = new Intl.PluralRules(LOCALE);
-const WEEK_LABELS = {
-  zero: "тижнів",
-  one: "тиждень",
-  two: "тижні",
-  few: "тижні",
-  many: "тижнів",
-  other: "тижня",
-} satisfies Record<Intl.LDMLPluralRule, string>;
-
-type CalendarWorkout = {
-  id: string;
-  name: string | null;
-  started_at: string;
-  setsCount: number;
-};
-
-function StatDiff({ current, previous }: { current: number; previous: number }) {
-  if (previous === 0 || current === previous) return null;
-  const diff = Math.round(((current - previous) / previous) * 100);
-  const Icon = diff > 0 ? ArrowUp : ArrowDown;
-  return (
-    <span
-      className={cn(
-        "flex items-center gap-0.5 text-xs",
-        diff > 0 ? "text-primary" : "text-muted-foreground"
-      )}
-    >
-      <Icon className="size-3" />
-      {Math.abs(diff)}%
-    </span>
-  );
-}
 
 export default function DashboardPage() {
   const { data, isPending, isError, fetchStatus, refetch } = useDashboard();
@@ -194,237 +142,5 @@ export default function DashboardPage() {
       )}
       <DashboardPrograms />
     </div>
-  );
-}
-
-function DashboardData({
-  data,
-  todayKey,
-}: {
-  data: NonNullable<ReturnType<typeof useDashboard>["data"]>;
-  todayKey: string;
-}) {
-  const { weekStats, prevWeekStats, calendarWorkouts, streak } = data;
-  const volume =
-    weekStats.volume >= 1000
-      ? `${(weekStats.volume / 1000).toLocaleString(LOCALE, { maximumFractionDigits: 1 })} т`
-      : `${Math.round(weekStats.volume)} кг`;
-
-  return (
-    <>
-      <section className="flex flex-col gap-4" aria-labelledby="week-stats-title">
-        <div className="flex items-baseline justify-between gap-3">
-          <h2 id="week-stats-title" className="text-base font-semibold">
-            Цього тижня
-          </h2>
-          <span className="text-muted-foreground text-xs">до минулого тижня</span>
-        </div>
-        <div className="divide-border grid grid-cols-3 divide-x">
-          <WeekStat
-            value={`${weekStats.workouts}`}
-            label="Тренування"
-            diff={<StatDiff current={weekStats.workouts} previous={prevWeekStats.workouts} />}
-          />
-          <WeekStat
-            value={volume}
-            label="Об’єм"
-            diff={<StatDiff current={weekStats.volume} previous={prevWeekStats.volume} />}
-          />
-          <WeekStat
-            value={`${weekStats.sets}`}
-            label="Підходи"
-            diff={<StatDiff current={weekStats.sets} previous={prevWeekStats.sets} />}
-          />
-        </div>
-      </section>
-
-      <WeekCalendar workouts={calendarWorkouts} streak={streak} todayKey={todayKey} />
-    </>
-  );
-}
-
-function DashboardDataLoading({ onRetry }: { onRetry: () => void }) {
-  return (
-    <div className="flex flex-col gap-7">
-      <LoadingNotice onRetry={onRetry} />
-      <section className="flex flex-col gap-4" aria-busy="true" aria-labelledby="week-stats-title">
-        <div className="flex items-baseline justify-between gap-3">
-          <h2 id="week-stats-title" className="text-base font-semibold">
-            Цього тижня
-          </h2>
-          <span className="text-muted-foreground text-xs">до минулого тижня</span>
-        </div>
-        <div className="divide-border grid grid-cols-3 divide-x">
-          {["Тренування", "Об’єм", "Підходи"].map((label) => (
-            <div
-              key={label}
-              className="flex min-w-0 flex-col gap-2 px-3 first:pl-0 last:pr-0 sm:px-5"
-            >
-              <Skeleton className="h-8 w-16 max-w-full" aria-hidden="true" />
-              <span className="text-muted-foreground text-xs">{label}</span>
-            </div>
-          ))}
-        </div>
-      </section>
-      <Card className="gap-4 py-5" aria-busy="true">
-        <CardHeader className="px-5">
-          <CardTitle>Мій тиждень</CardTitle>
-        </CardHeader>
-        <CardContent className="px-3 sm:px-5" aria-hidden="true">
-          <div className="grid grid-cols-7 gap-0.5 sm:gap-2">
-            {Array.from({ length: 7 }, (_, index) => (
-              <div key={index} className="flex min-w-0 flex-col items-center gap-2">
-                <Skeleton className="h-4 w-6" />
-                <Skeleton className="h-11 w-full rounded-xl" />
-                <span className="size-1" />
-              </div>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
-    </div>
-  );
-}
-
-function WeekStat({ value, label, diff }: { value: string; label: string; diff: ReactNode }) {
-  return (
-    <div className="flex min-w-0 flex-col gap-2 px-3 first:pl-0 last:pr-0 sm:px-5">
-      <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-        <span className="text-2xl font-medium tracking-tight tabular-nums">{value}</span>
-        {diff}
-      </div>
-      <span className="text-muted-foreground text-xs">{label}</span>
-    </div>
-  );
-}
-
-function WeekCalendar({
-  workouts,
-  streak,
-  todayKey,
-}: {
-  workouts: CalendarWorkout[];
-  streak: number;
-  todayKey: string;
-}) {
-  const navigate = useNavigate();
-  const today = new Date(`${todayKey}T12:00:00`);
-  const days = getWeekDays(today, {
-    locale: LOCALE,
-    weekStartsOn: getWeekStartsOn(LOCALE),
-    weekdayFormat: "short",
-  });
-  const workoutsByDate = workouts.reduce((map, workout) => {
-    if (!workout.started_at) return map;
-    const key = toLocalDateKey(workout.started_at);
-    map.set(key, [...(map.get(key) ?? []), workout]);
-    return map;
-  }, new Map<string, CalendarWorkout[]>());
-
-  return (
-    <Card className="gap-4 py-5">
-      <CardHeader className="flex items-center justify-between px-5">
-        <CardTitle>Мій тиждень</CardTitle>
-        <Link
-          to="/calendar"
-          aria-label="Відкрити календар"
-          className={cn(buttonVariants({ variant: "ghost", size: "icon" }), "-my-2 -mr-2")}
-        >
-          <ChevronRight />
-        </Link>
-      </CardHeader>
-      <CardContent className="px-3 sm:px-5">
-        <div className="grid grid-cols-7 gap-0.5 sm:gap-2">
-          {days.map((day) => {
-            const dayWorkouts = workoutsByDate.get(day.key) ?? [];
-            const isToday = day.key === todayKey;
-            const classes = cn(
-              "flex h-11 w-full items-center justify-center rounded-xl text-sm font-medium tabular-nums",
-              isToday
-                ? "bg-primary text-primary-foreground"
-                : dayWorkouts.length
-                  ? "bg-accent text-accent-foreground"
-                  : "text-foreground",
-              dayWorkouts.length > 0 &&
-                "hover:bg-secondary hover:text-secondary-foreground transition-colors"
-            );
-            const label = `${day.dayNumber}, ${day.label}`;
-            return (
-              <div key={day.key} className="flex min-w-0 flex-col items-center gap-2">
-                <span className="text-muted-foreground text-xs">{day.label}</span>
-                {dayWorkouts.length === 1 ? (
-                  <Link
-                    to="/workout/$id"
-                    params={{ id: dayWorkouts[0].id }}
-                    aria-label={`Відкрити тренування за ${label}`}
-                    aria-current={isToday ? "date" : undefined}
-                    className={classes}
-                  >
-                    {day.dayNumber}
-                  </Link>
-                ) : dayWorkouts.length > 1 ? (
-                  <DropdownMenu modal={false}>
-                    <DropdownMenuTrigger
-                      render={
-                        <button
-                          type="button"
-                          className={classes}
-                          aria-label={`Обрати тренування за ${label}`}
-                          aria-current={isToday ? "date" : undefined}
-                        />
-                      }
-                    >
-                      {day.dayNumber}
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="center" sideOffset={8}>
-                      <DropdownMenuGroup>
-                        <DropdownMenuLabel>Тренування за день</DropdownMenuLabel>
-                        {dayWorkouts.map((workout) => (
-                          <DropdownMenuItem
-                            key={workout.id}
-                            onClick={() =>
-                              navigate({ to: "/workout/$id", params: { id: workout.id } })
-                            }
-                          >
-                            <Dumbbell />
-                            <span className="flex min-w-0 flex-col">
-                              <span className="truncate">{workout.name ?? "Тренування"}</span>
-                              <span className="text-muted-foreground text-xs">
-                                {new Date(workout.started_at).toLocaleTimeString(LOCALE, {
-                                  hour: "2-digit",
-                                  minute: "2-digit",
-                                })}{" "}
-                                · {workout.setsCount} підх.
-                              </span>
-                            </span>
-                          </DropdownMenuItem>
-                        ))}
-                      </DropdownMenuGroup>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                ) : (
-                  <span className={classes} aria-current={isToday ? "date" : undefined}>
-                    {day.dayNumber}
-                  </span>
-                )}
-                <span
-                  className={cn(
-                    "size-1 rounded-full",
-                    dayWorkouts.length > 0 ? "bg-primary" : "bg-transparent"
-                  )}
-                />
-              </div>
-            );
-          })}
-        </div>
-        {streak > 0 && (
-          <p className="text-muted-foreground mt-4 flex items-center gap-2 border-t pt-4 text-sm">
-            <Zap className="text-primary size-4" />
-            {streak} {WEEK_LABELS[weekPluralRules.select(streak)]} поспіль. Продовжуй у своєму
-            темпі.
-          </p>
-        )}
-      </CardContent>
-    </Card>
   );
 }

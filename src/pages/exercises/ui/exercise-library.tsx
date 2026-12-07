@@ -1,14 +1,5 @@
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
-import {
-  ArrowLeft,
-  ArrowRight,
-  ChevronRight,
-  Dumbbell,
-  Plus,
-  Search,
-  Trash2,
-  X,
-} from "lucide-react";
+import { ArrowLeft, Plus, Search, X } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 
 import {
@@ -21,10 +12,7 @@ import { useAuth } from "@/shared/auth";
 import { EQUIPMENT_LABELS, MUSCLE_GROUP_LABELS, type MuscleGroup } from "@/shared/config";
 import { cn } from "@/shared/lib";
 import {
-  Badge,
   Button,
-  Card,
-  CardContent,
   Dialog,
   DialogContent,
   DialogDescription,
@@ -33,30 +21,12 @@ import {
   Field,
   FieldLabel,
   Input,
-  MuscleGroupIcon,
   PageHeader,
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
 } from "@/shared/ui";
 
 import { type ExercisesSearch, normalizeExerciseQuery } from "../model/search";
-
-const exercisePluralRules = new Intl.PluralRules("uk-UA");
-const exerciseCountLabels = { one: "вправа", few: "вправи", many: "вправ", other: "вправ" };
-const MUSCLE_GROUPS = Object.keys(MUSCLE_GROUP_LABELS) as MuscleGroup[];
-const EQUIPMENT_KEYS = Object.keys(EQUIPMENT_LABELS);
-const GROUP_SELECT_ITEMS = [
-  { value: "all", label: "Усі групи м’язів" },
-  ...MUSCLE_GROUPS.map((group) => ({ value: group, label: MUSCLE_GROUP_LABELS[group] })),
-];
-const EQUIPMENT_SELECT_ITEMS = [
-  { value: "all", label: "Усе обладнання" },
-  ...EQUIPMENT_KEYS.map((equipment) => ({ value: equipment, label: EQUIPMENT_LABELS[equipment] })),
-];
+import { ExerciseLibraryResults } from "./exercise-library-results";
+import { ExerciseOverview } from "./exercise-overview";
 
 interface ExerciseLibraryProps {
   exercises: ExerciseCatalogItem[];
@@ -109,15 +79,6 @@ export function ExerciseLibrary({ exercises }: ExerciseLibraryProps) {
     });
   }, [activeEquipment, activeGroup, exercises, searchDraft]);
 
-  const handleArchive = () => {
-    if (!archiveTarget) return;
-    archiveMutation.mutate(archiveTarget.id, {
-      onSuccess: () => setArchiveTarget(null),
-    });
-  };
-
-  const browsingResults =
-    searchOpen || showAll || activeGroup !== "all" || activeEquipment !== "all";
   const groupCounts = useMemo(() => {
     const counts = new Map<string, number>();
     for (const exercise of exercises) {
@@ -127,6 +88,7 @@ export function ExerciseLibrary({ exercises }: ExerciseLibraryProps) {
     }
     return counts;
   }, [exercises]);
+
   const popularExercises = useMemo(() => {
     const exerciseById = new Map(exercises.map((exercise) => [exercise.id, exercise]));
     return popularExerciseIds
@@ -136,81 +98,45 @@ export function ExerciseLibrary({ exercises }: ExerciseLibraryProps) {
       })
       .slice(0, 3);
   }, [exercises, popularExerciseIds]);
+
+  const browsingResults =
+    searchOpen || showAll || activeGroup !== "all" || activeEquipment !== "all";
+
+  const handleArchive = () => {
+    if (!archiveTarget) return;
+    archiveMutation.mutate(archiveTarget.id, {
+      onSuccess: () => setArchiveTarget(null),
+    });
+  };
+
   const resetFilters = () => {
     setSearchDraft("");
     updateSearch({}, { replace: true });
     window.scrollTo({ top: 0 });
   };
+
   const openSearch = () => {
     if (!searchOpen) {
       updateSearch({ ...urlSearch, search: true });
     }
     window.requestAnimationFrame(() => searchRef.current?.focus());
   };
+
   const closeSearch = () => {
     setSearchDraft("");
     const { group, equipment, all } = urlSearch;
     updateSearch({ group, equipment, all }, { replace: true });
   };
+
   const handleSearchChange = (value: string) => {
     const normalized = normalizeExerciseQuery(value);
     setSearchDraft(value);
     updateSearch({ ...urlSearch, search: true, q: normalized }, { replace: searchOpen });
   };
+
   const enterBrowse = (next: ExercisesSearch) => {
     updateSearch(next);
     window.scrollTo({ top: 0 });
-  };
-  const renderExercise = (exercise: ExerciseCatalogItem) => {
-    const primaryMuscles = exercise.muscles
-      .filter((muscle) => muscle.activationScore >= 8)
-      .slice(0, 2)
-      .map((muscle) => muscle.name)
-      .join(" · ");
-    const muscleLabel =
-      primaryMuscles ||
-      (exercise.muscle_group && MUSCLE_GROUP_LABELS[exercise.muscle_group as MuscleGroup]);
-    return (
-      <div key={exercise.id} className="flex items-center gap-2">
-        <button
-          type="button"
-          className="hover:bg-muted focus-visible:ring-ring -mx-2 flex min-h-16 min-w-0 flex-1 items-center gap-3 rounded-2xl px-2 py-2 text-left outline-none focus-visible:ring-2"
-          onClick={() => setDetailsTarget(exercise)}
-        >
-          <div
-            className="bg-muted flex size-12 shrink-0 items-center justify-center rounded-2xl [&_svg]:size-6 [&>div]:bg-transparent"
-            aria-hidden="true"
-          >
-            {exercise.muscle_group ? (
-              <MuscleGroupIcon group={exercise.muscle_group as MuscleGroup} size="md" />
-            ) : (
-              <Dumbbell className="text-muted-foreground" />
-            )}
-          </div>
-          <span className="min-w-0 flex-1">
-            <span className="block text-sm leading-snug font-medium">{exercise.name}</span>
-            <span className="text-muted-foreground mt-1 flex flex-wrap items-center gap-1.5 text-xs">
-              {muscleLabel && <span>{muscleLabel}</span>}
-              {muscleLabel && exercise.equipment && <span aria-hidden="true">·</span>}
-              {exercise.equipment && <span>{EQUIPMENT_LABELS[exercise.equipment]}</span>}
-              {exercise.is_custom && <Badge variant="secondary">Власна</Badge>}
-            </span>
-          </span>
-          <ChevronRight className="text-muted-foreground size-4 shrink-0" aria-hidden="true" />
-        </button>
-        {exercise.is_custom && exercise.user_id === user?.id && (
-          <Button
-            variant="ghost"
-            size="icon"
-            className="text-muted-foreground hover:text-destructive shrink-0"
-            onClick={() => setArchiveTarget(exercise)}
-            aria-label={`Видалити вправу ${exercise.name}`}
-          >
-            <Trash2 />
-          </Button>
-        )}
-      </div>
-    );
   };
 
   return (
@@ -312,187 +238,59 @@ export function ExerciseLibrary({ exercises }: ExerciseLibraryProps) {
       )}
 
       {!browsingResults ? (
-        <div className="flex flex-col gap-8">
-          {popularExercises.length > 0 && (
-            <section className="flex flex-col gap-2" aria-labelledby="popular-exercises-title">
-              <div className="flex items-center justify-between gap-3">
-                <div>
-                  <h2 id="popular-exercises-title" className="text-lg font-semibold">
-                    Твої вправи
-                  </h2>
-                  <p className="text-muted-foreground text-xs">Ті, які ти виконуєш найчастіше</p>
-                </div>
-                <Button variant="ghost" size="sm" onClick={() => enterBrowse({ all: true })}>
-                  Усі <ArrowRight data-icon="inline-end" />
-                </Button>
-              </div>
-              <div className="divide-border divide-y">{popularExercises.map(renderExercise)}</div>
-            </section>
-          )}
-          <section className="flex flex-col gap-3" aria-labelledby="muscle-groups-title">
-            <div>
-              <h2 id="muscle-groups-title" className="text-lg font-semibold">
-                За групою м’язів
-              </h2>
-              <p className="text-muted-foreground text-sm">Обери, що хочеш тренувати</p>
-            </div>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-              {MUSCLE_GROUPS.map((group) => {
-                const count = groupCounts.get(group) ?? 0;
-                return (
-                  <button
-                    key={group}
-                    type="button"
-                    onClick={() => enterBrowse({ group })}
-                    className="bg-secondary hover:bg-accent focus-visible:ring-ring relative flex min-h-28 min-w-0 flex-col items-start justify-end overflow-hidden rounded-2xl p-4 text-left outline-none focus-visible:ring-2"
-                  >
-                    <div
-                      className="text-muted-foreground pointer-events-none absolute top-1 right-1 opacity-50 [&_svg]:size-14 [&_svg]:stroke-[18] [&>div]:size-20 [&>div]:bg-transparent"
-                      aria-hidden="true"
-                    >
-                      <MuscleGroupIcon group={group} />
-                    </div>
-                    <span className="relative text-base font-semibold">
-                      {MUSCLE_GROUP_LABELS[group]}
-                    </span>
-                    <span className="text-muted-foreground relative text-xs">
-                      {count}{" "}
-                      {exerciseCountLabels[
-                        exercisePluralRules.select(count) as keyof typeof exerciseCountLabels
-                      ] ?? "вправ"}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </section>
-          <section className="flex flex-col gap-3" aria-labelledby="equipment-title">
-            <div>
-              <h2 id="equipment-title" className="text-lg font-semibold">
-                За обладнанням
-              </h2>
-              <p className="text-muted-foreground text-sm">Знайди вправи під свій простір</p>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {EQUIPMENT_KEYS.map((equipment) => (
-                <Button
-                  key={equipment}
-                  variant="secondary"
-                  onClick={() => enterBrowse({ equipment })}
-                >
-                  {EQUIPMENT_LABELS[equipment]}
-                </Button>
-              ))}
-            </div>
-          </section>
-          <Button variant="outline" className="w-full" onClick={() => enterBrowse({ all: true })}>
-            Переглянути всі вправи <ArrowRight data-icon="inline-end" />
-          </Button>
-        </div>
+        <ExerciseOverview
+          popularExercises={popularExercises}
+          groupCounts={groupCounts}
+          currentUserId={user?.id}
+          onShowAll={() => enterBrowse({ all: true })}
+          onSelectGroup={(group) => enterBrowse({ group })}
+          onSelectEquipment={(equipment) => enterBrowse({ equipment })}
+          onSelectExercise={setDetailsTarget}
+          onArchiveExercise={setArchiveTarget}
+        />
       ) : (
-        <div className="flex flex-col gap-4">
-          <div className="grid grid-cols-2 gap-2">
-            <Select
-              items={GROUP_SELECT_ITEMS}
-              value={activeGroup}
-              onValueChange={(value) => {
-                if (value && (value === "all" || MUSCLE_GROUPS.includes(value as MuscleGroup))) {
-                  const nextGroup = value === "all" ? undefined : (value as MuscleGroup);
-                  const nextEquipment = urlSearch.equipment;
-                  updateSearch(
-                    {
-                      ...urlSearch,
-                      group: nextGroup,
-                      all:
-                        !nextGroup && !nextEquipment
-                          ? searchOpen
-                            ? urlSearch.all
-                            : true
-                          : undefined,
-                    },
-                    { replace: true }
-                  );
-                }
-              }}
-            >
-              <SelectTrigger
-                aria-label="Група м’язів"
-                className="bg-secondary rounded-full border-transparent"
-              >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectGroup>
-                  <SelectItem value="all">Усі групи м’язів</SelectItem>
-                  {MUSCLE_GROUPS.map((group) => (
-                    <SelectItem key={group} value={group}>
-                      {MUSCLE_GROUP_LABELS[group]}
-                    </SelectItem>
-                  ))}
-                </SelectGroup>
-              </SelectContent>
-            </Select>
-            <Select
-              items={EQUIPMENT_SELECT_ITEMS}
-              value={activeEquipment}
-              onValueChange={(value) => {
-                if (value && (value === "all" || Object.hasOwn(EQUIPMENT_LABELS, value))) {
-                  const nextEquipment = value === "all" ? undefined : value;
-                  const nextGroup = urlSearch.group;
-                  updateSearch(
-                    {
-                      ...urlSearch,
-                      equipment: nextEquipment,
-                      all:
-                        !nextGroup && !nextEquipment
-                          ? searchOpen
-                            ? urlSearch.all
-                            : true
-                          : undefined,
-                    },
-                    { replace: true }
-                  );
-                }
-              }}
-            >
-              <SelectTrigger
-                aria-label="Обладнання"
-                className="bg-secondary rounded-full border-transparent"
-              >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectGroup>
-                  <SelectItem value="all">Усе обладнання</SelectItem>
-                  {EQUIPMENT_KEYS.map((equipment) => (
-                    <SelectItem key={equipment} value={equipment}>
-                      {EQUIPMENT_LABELS[equipment]}
-                    </SelectItem>
-                  ))}
-                </SelectGroup>
-              </SelectContent>
-            </Select>
-          </div>
-          <p className="text-muted-foreground text-xs" role="status">
-            Знайдено {filtered.length} із {exercises.length}
-          </p>
-          <div className="divide-border divide-y">{filtered.map(renderExercise)}</div>
-          {filtered.length === 0 && (
-            <Card>
-              <CardContent className="flex flex-col items-center gap-3 py-8 text-center">
-                <Search className="text-muted-foreground size-5" />
-                <p className="text-sm font-medium">Нічого не знайдено</p>
-                <p className="text-muted-foreground text-sm">Спробуй змінити пошук або фільтри.</p>
-                <Button variant="outline" onClick={resetFilters}>
-                  Скинути фільтри
-                </Button>
-              </CardContent>
-            </Card>
-          )}
-        </div>
+        <ExerciseLibraryResults
+          filtered={filtered}
+          totalCount={exercises.length}
+          activeGroup={activeGroup}
+          activeEquipment={activeEquipment}
+          currentUserId={user?.id}
+          onGroupChange={(nextGroup) =>
+            updateSearch(
+              {
+                ...urlSearch,
+                group: nextGroup,
+                all:
+                  !nextGroup && !urlSearch.equipment
+                    ? searchOpen
+                      ? urlSearch.all
+                      : true
+                    : undefined,
+              },
+              { replace: true }
+            )
+          }
+          onEquipmentChange={(nextEquipment) =>
+            updateSearch(
+              {
+                ...urlSearch,
+                equipment: nextEquipment,
+                all:
+                  !urlSearch.group && !nextEquipment
+                    ? searchOpen
+                      ? urlSearch.all
+                      : true
+                    : undefined,
+              },
+              { replace: true }
+            )
+          }
+          onResetFilters={resetFilters}
+          onSelectExercise={setDetailsTarget}
+          onArchiveExercise={setArchiveTarget}
+        />
       )}
 
-      {/* Діалог видалення */}
       <Dialog open={!!archiveTarget} onOpenChange={() => setArchiveTarget(null)}>
         <DialogContent className="max-w-xs">
           <DialogHeader>

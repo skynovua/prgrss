@@ -1,13 +1,12 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ArrowLeft, Plus, Trash2 } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { useState } from "react";
 
-import { AnatomyPreview, useAnatomicalMuscles, useCreateExercise } from "@/entities/exercise";
+import { useAnatomicalMuscles, useCreateExercise } from "@/entities/exercise";
 import { EQUIPMENT_LABELS } from "@/shared/config";
 import {
   Button,
   Field,
-  FieldDescription,
   FieldGroup,
   FieldLabel,
   Input,
@@ -20,17 +19,9 @@ import {
   SelectValue,
 } from "@/shared/ui";
 
-interface AdditionalMuscle {
-  id: string;
-  muscleKey: string;
-  activationScore: number;
-}
+import { type AdditionalMuscle, ExerciseMusclesSection } from "./exercise-muscles-section";
 
 const equipmentItems = Object.entries(EQUIPMENT_LABELS).map(([value, label]) => ({ value, label }));
-const scoreItems = Array.from({ length: 10 }, (_, index) => {
-  const value = String(index + 1);
-  return { value, label: `${value}/10` };
-});
 
 export default function ExerciseNewPage() {
   const navigate = useNavigate();
@@ -132,224 +123,49 @@ export default function ExerciseNewPage() {
           </Field>
         </FieldGroup>
 
-        <section
-          className="flex flex-col gap-4"
-          aria-labelledby="exercise-muscles-title"
-          aria-busy={isPending}
-        >
-          <div className="flex flex-col gap-1">
-            <h2 id="exercise-muscles-title" className="text-lg font-semibold">
-              Залучені м’язи
-            </h2>
-            <p className="text-muted-foreground text-sm">
-              Обери м’язи та вкажи, наскільки активно вони працюють.
-            </p>
-          </div>
+        <ExerciseMusclesSection
+          muscleItems={muscleItems}
+          hasMuscles={Boolean(muscles?.length)}
+          isPending={isPending}
+          isError={isError}
+          onRetry={() => void refetch()}
+          primaryMuscleKey={primaryMuscleKey}
+          primaryScore={primaryScore}
+          additionalMuscles={additionalMuscles}
+          highlights={highlights}
+          usedMuscleKeys={usedMuscleKeys}
+          canAddMuscle={canAddMuscle}
+          hasIncompleteMuscle={hasIncompleteMuscle}
+          onPrimaryMuscleChange={(value) => {
+            setPrimaryMuscleKey(value);
+            setAdditionalMuscles((current) =>
+              current.filter((muscle) => muscle.muscleKey !== value)
+            );
+          }}
+          onPrimaryScoreChange={setPrimaryScore}
+          onAddMuscle={() =>
+            setAdditionalMuscles((current) => [
+              ...current,
+              { id: crypto.randomUUID(), muscleKey: "", activationScore: 5 },
+            ])
+          }
+          onRemoveMuscle={(id) =>
+            setAdditionalMuscles((current) => current.filter((muscle) => muscle.id !== id))
+          }
+          onAdditionalMuscleChange={(id, value) =>
+            setAdditionalMuscles((current) =>
+              current.map((muscle) => (muscle.id === id ? { ...muscle, muscleKey: value } : muscle))
+            )
+          }
+          onAdditionalScoreChange={(id, score) =>
+            setAdditionalMuscles((current) =>
+              current.map((muscle) =>
+                muscle.id === id ? { ...muscle, activationScore: score } : muscle
+              )
+            )
+          }
+        />
 
-          {isError && !muscles && (
-            <div role="alert" className="flex flex-wrap items-center gap-3">
-              <p className="text-muted-foreground text-sm">Не вдалося завантажити список м’язів.</p>
-              <Button type="button" variant="outline" size="sm" onClick={() => void refetch()}>
-                Спробувати ще
-              </Button>
-            </div>
-          )}
-          {isPending && (
-            <p role="status" className="sr-only">
-              Завантажуємо м’язи…
-            </p>
-          )}
-
-          <FieldGroup className="gap-3">
-            <div className="grid grid-cols-[minmax(0,1fr)_6rem] gap-2">
-              <Field>
-                <FieldLabel htmlFor="custom-exercise-primary-muscle">Основний м’яз</FieldLabel>
-                <Select
-                  items={muscleItems}
-                  value={primaryMuscleKey || null}
-                  onValueChange={(value) => {
-                    if (!value) return;
-                    setPrimaryMuscleKey(value);
-                    setAdditionalMuscles((current) =>
-                      current.filter((muscle) => muscle.muscleKey !== value)
-                    );
-                  }}
-                >
-                  <SelectTrigger id="custom-exercise-primary-muscle" disabled={!muscles?.length}>
-                    <SelectValue placeholder="Обери м’яз" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectGroup>
-                      {muscleItems.map((item) => (
-                        <SelectItem key={item.value} value={item.value}>
-                          {item.label}
-                        </SelectItem>
-                      ))}
-                    </SelectGroup>
-                  </SelectContent>
-                </Select>
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="primary-muscle-score">Оцінка</FieldLabel>
-                <Select
-                  items={scoreItems.slice(7)}
-                  value={String(primaryScore)}
-                  onValueChange={(value) => value && setPrimaryScore(Number(value))}
-                >
-                  <SelectTrigger
-                    id="primary-muscle-score"
-                    aria-label="Навантаження основного м’яза"
-                  >
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectGroup>
-                      {scoreItems.slice(7).map((item) => (
-                        <SelectItem key={item.value} value={item.value}>
-                          {item.label}
-                        </SelectItem>
-                      ))}
-                    </SelectGroup>
-                  </SelectContent>
-                </Select>
-              </Field>
-            </div>
-            <FieldDescription>Основний м’яз має оцінку від 8 до 10.</FieldDescription>
-          </FieldGroup>
-
-          <div className="bg-muted flex flex-col gap-3 rounded-3xl p-4">
-            <div className="flex items-start justify-between gap-3">
-              <div className="flex flex-col gap-1">
-                <h3 className="text-sm font-semibold">Карта навантаження</h3>
-                <p className="text-muted-foreground text-xs">Темніший відтінок — вища оцінка.</p>
-              </div>
-              <span className="text-muted-foreground shrink-0 text-xs tabular-nums">1–10</span>
-            </div>
-            <div className="mx-auto w-full max-w-56">
-              <AnatomyPreview highlights={highlights} />
-              <div
-                className="text-muted-foreground mt-2 grid grid-cols-2 gap-3 text-center text-xs"
-                aria-hidden="true"
-              >
-                <span>Спереду</span>
-                <span>Ззаду</span>
-              </div>
-            </div>
-            {highlights.length === 0 && (
-              <p className="text-muted-foreground text-center text-xs">
-                Обери м’яз, щоб побачити його на схемі
-              </p>
-            )}
-          </div>
-
-          <div className="flex flex-col gap-3">
-            <div className="flex flex-col gap-1">
-              <h3 className="text-sm font-semibold">Додаткові м’язи</h3>
-              <p className="text-muted-foreground text-xs">
-                Необов’язково. Оцінки 8–10 позначають основні м’язи в деталях вправи.
-              </p>
-            </div>
-            {additionalMuscles.map((target, index) => {
-              const availableItems = muscleItems.filter(
-                (item) => item.value === target.muscleKey || !usedMuscleKeys.has(item.value)
-              );
-              return (
-                <div
-                  key={target.id}
-                  className="bg-card border-border flex flex-col gap-2 rounded-2xl border p-3"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-sm font-medium">М’яз {index + 1}</span>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-sm"
-                      onClick={() =>
-                        setAdditionalMuscles((current) =>
-                          current.filter((muscle) => muscle.id !== target.id)
-                        )
-                      }
-                      aria-label={`Прибрати додатковий м’яз ${index + 1}`}
-                    >
-                      <Trash2 />
-                    </Button>
-                  </div>
-                  <div className="grid grid-cols-[minmax(0,1fr)_6rem] gap-2">
-                    <Select
-                      items={availableItems}
-                      value={target.muscleKey || null}
-                      onValueChange={(value) => {
-                        if (value)
-                          setAdditionalMuscles((current) =>
-                            current.map((muscle) =>
-                              muscle.id === target.id ? { ...muscle, muscleKey: value } : muscle
-                            )
-                          );
-                      }}
-                    >
-                      <SelectTrigger aria-label={`Додатковий м’яз ${index + 1}`}>
-                        <SelectValue placeholder="Обери м’яз" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectGroup>
-                          {availableItems.map((item) => (
-                            <SelectItem key={item.value} value={item.value}>
-                              {item.label}
-                            </SelectItem>
-                          ))}
-                        </SelectGroup>
-                      </SelectContent>
-                    </Select>
-                    <Select
-                      items={scoreItems}
-                      value={String(target.activationScore)}
-                      onValueChange={(value) => {
-                        if (value)
-                          setAdditionalMuscles((current) =>
-                            current.map((muscle) =>
-                              muscle.id === target.id
-                                ? { ...muscle, activationScore: Number(value) }
-                                : muscle
-                            )
-                          );
-                      }}
-                    >
-                      <SelectTrigger aria-label={`Навантаження додаткового м’яза ${index + 1}`}>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectGroup>
-                          {scoreItems.map((item) => (
-                            <SelectItem key={item.value} value={item.value}>
-                              {item.label}
-                            </SelectItem>
-                          ))}
-                        </SelectGroup>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </div>
-              );
-            })}
-            <Button
-              type="button"
-              variant="outline"
-              className="w-full"
-              onClick={() =>
-                setAdditionalMuscles((current) => [
-                  ...current,
-                  { id: crypto.randomUUID(), muscleKey: "", activationScore: 5 },
-                ])
-              }
-              disabled={!primaryMuscleKey || !canAddMuscle || hasIncompleteMuscle}
-            >
-              <Plus data-icon="inline-start" /> Додати м’яз
-            </Button>
-          </div>
-          <p className="text-muted-foreground text-xs">
-            Оцінки орієнтовні: навантаження залежить від техніки та індивідуальних особливостей.
-          </p>
-        </section>
         <Button
           type="submit"
           variant="primary"
