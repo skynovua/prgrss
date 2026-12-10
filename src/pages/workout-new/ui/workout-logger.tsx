@@ -1,4 +1,4 @@
-import { Dumbbell, Ellipsis, Flag, Layers3, Plus, Settings2, Timer, X } from "lucide-react";
+import { Disc3, Dumbbell, Ellipsis, Flag, Layers3, Plus, Settings2, Timer, X } from "lucide-react";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 
 import {
@@ -37,7 +37,12 @@ import {
   Switch,
 } from "@/shared/ui";
 import { ExercisePicker } from "@/widgets/exercise-picker";
-import { RestTimer, WorkoutExerciseList, WorkoutFinishDialog } from "@/widgets/workout-session";
+import {
+  PlateCalculatorDialog,
+  RestTimer,
+  WorkoutExerciseList,
+  WorkoutFinishDialog,
+} from "@/widgets/workout-session";
 
 import { useWorkout } from "../model/use-workout";
 
@@ -122,6 +127,7 @@ export function WorkoutLogger({
   const [reviewOpen, setReviewOpen] = useState(false);
   const [templatePickerOpen, setTemplatePickerOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [plateCalculatorOpen, setPlateCalculatorOpen] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
   const hasExercises = workoutExercises.length > 0;
   const profileLoaded = autoRestTimer !== undefined;
@@ -204,6 +210,9 @@ export function WorkoutLogger({
               <DropdownMenuItem onClick={() => dispatch({ type: "SET_TIMER_OPEN", open: true })}>
                 <Timer /> Таймер відпочинку
               </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setPlateCalculatorOpen(true)}>
+                <Disc3 /> Калькулятор блінів
+              </DropdownMenuItem>
               <DropdownMenuItem onClick={() => setSettingsOpen(true)}>
                 <Settings2 /> Налаштування
               </DropdownMenuItem>
@@ -282,6 +291,7 @@ export function WorkoutLogger({
         </>
       )}
       <RestTimer open={timerOpen} clock={restClock} dispatch={dispatch} />
+      <PlateCalculatorDialog open={plateCalculatorOpen} onOpenChange={setPlateCalculatorOpen} />
       {templatePickerOpen &&
         renderTemplatePicker?.({
           open: templatePickerOpen,

@@ -1,4 +1,4 @@
-import { Clock3, Plus, Settings2 } from "lucide-react";
+import { Clock3, Disc3, Plus, Settings2 } from "lucide-react";
 import { memo, useState } from "react";
 import { toast } from "sonner";
 
@@ -9,6 +9,7 @@ import {
   ExerciseOptionsForm,
   formatRestTime,
   getWorkingSetNumber,
+  pickDefaultPlateSet,
   type PreviousSetData,
   saveExerciseLogPreferences,
   SET_ROW_GRID,
@@ -31,6 +32,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/shared/ui";
+
+import { PlateCalculatorDialog } from "./plate-calculator-dialog";
 
 interface WorkoutExerciseCardProps {
   we: WorkoutExercise;
@@ -62,7 +65,22 @@ export const WorkoutExerciseCard = memo(function WorkoutExerciseCard({
   const { user } = useAuth();
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [optionsOpen, setOptionsOpen] = useState(false);
+  const [plateDialogOpen, setPlateDialogOpen] = useState(false);
+  const [plateTargetSetId, setPlateTargetSetId] = useState<string | null>(null);
+  const [weightRevisions, setWeightRevisions] = useState<Record<string, number>>({});
   const timed = we.trackingType === "duration";
+  const showPlateCalculator =
+    we.exercise.equipment === "barbell" && we.trackingType === "weight-reps";
+  const plateTargetIndex = plateTargetSetId
+    ? we.sets.findIndex((set) => set.id === plateTargetSetId)
+    : -1;
+  const plateTargetSet = plateTargetIndex >= 0 ? we.sets[plateTargetIndex] : undefined;
+  const plateTargetWorkingNumber =
+    plateTargetIndex >= 0 ? getWorkingSetNumber(we.sets, plateTargetIndex) : null;
+  const openPlateCalculator = (setId: string | null) => {
+    setPlateTargetSetId(setId);
+    setPlateDialogOpen(true);
+  };
   const panelId = `exercise-panel-${we.instanceId}`;
   const weightLabel =
     we.trackingType === "bodyweight"
@@ -133,16 +151,30 @@ export const WorkoutExerciseCard = memo(function WorkoutExerciseCard({
                       ? "Вага однієї гантелі"
                       : "Вага снаряда"}
               </span>
-              <Button
-                variant="secondary"
-                size="sm"
-                className="rounded-full"
-                onClick={() => setOptionsOpen(true)}
-                aria-label={`Налаштувати відпочинок · ${we.exercise.name}`}
-              >
-                <Clock3 data-icon="inline-start" />
-                {we.restSeconds > 0 ? formatRestTime(we.restSeconds) : "Без таймера"}
-              </Button>
+              <div className="flex items-center gap-1.5">
+                {showPlateCalculator && (
+                  <Button
+                    variant="secondary"
+                    size="icon-sm"
+                    className="rounded-full"
+                    onClick={() => openPlateCalculator(pickDefaultPlateSet(we.sets)?.id ?? null)}
+                    aria-label={`Калькулятор блінів · ${we.exercise.name}`}
+                    title="Калькулятор блінів"
+                  >
+                    <Disc3 />
+                  </Button>
+                )}
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  className="rounded-full"
+                  onClick={() => setOptionsOpen(true)}
+                  aria-label={`Налаштувати відпочинок · ${we.exercise.name}`}
+                >
+                  <Clock3 data-icon="inline-start" />
+                  {we.restSeconds > 0 ? formatRestTime(we.restSeconds) : "Без таймера"}
+                </Button>
+              </div>
             </div>
             <div
               className={cn(
@@ -160,7 +192,7 @@ export const WorkoutExerciseCard = memo(function WorkoutExerciseCard({
               const workingSetNumber = getWorkingSetNumber(we.sets, index);
               return (
                 <SetRow
-                  key={`${set.id}-${we.trackingType}`}
+                  key={`${set.id}-${we.trackingType}-${weightRevisions[set.id] ?? 0}`}
                   set={set}
                   workingSetNumber={workingSetNumber}
                   trackingType={we.trackingType}
@@ -181,6 +213,9 @@ export const WorkoutExerciseCard = memo(function WorkoutExerciseCard({
                       autoTimer: autoRestTimer,
                       now: Date.now(),
                     })
+                  }
+                  onOpenPlateCalculator={
+                    showPlateCalculator ? () => openPlateCalculator(set.id) : undefined
                   }
                   onDelete={() => {
                     dispatch({ type: "DELETE_SET", exerciseIndex, setId: set.id });
@@ -253,6 +288,38 @@ export const WorkoutExerciseCard = memo(function WorkoutExerciseCard({
           </DialogContent>
         )}
       </Dialog>
+      <PlateCalculatorDialog
+        open={plateDialogOpen}
+        onOpenChange={setPlateDialogOpen}
+        initialWeight={plateTargetSet?.weight ?? null}
+        subtitle={we.exercise.name}
+        applyLabel={
+          plateTargetSet
+            ? plateTargetSet.isWarmup
+              ? "У розминковий підхід"
+              : `У підхід ${plateTargetWorkingNumber ?? plateTargetSet.setNumber}`
+            : undefined
+        }
+        onApplyWeight={
+          plateTargetSet
+            ? (weight) => {
+                dispatch({
+                  type: "UPDATE_SET",
+                  exerciseIndex,
+                  set: {
+                    ...plateTargetSet,
+                    weight,
+                    inputValues: { ...plateTargetSet.inputValues, weight: String(weight) },
+                  },
+                });
+                setWeightRevisions((current) => ({
+                  ...current,
+                  [plateTargetSet.id]: (current[plateTargetSet.id] ?? 0) + 1,
+                }));
+              }
+            : undefined
+        }
+      />
     </Card>
   );
 });

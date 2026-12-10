@@ -1,4 +1,4 @@
-import { Check, Flame, PencilLine, Trash2 } from "lucide-react";
+import { Check, Disc3, Flame, PencilLine, Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
 
 import { cn } from "@/shared/lib";
@@ -44,6 +44,7 @@ interface SetRowProps {
   onUpdate: (set: LocalSet) => void;
   onComplete: (set: LocalSet) => void;
   onDelete: (id: string) => void;
+  onOpenPlateCalculator?: () => void;
 }
 
 function SetDetails({ set, onSave }: { set: LocalSet; onSave: (set: LocalSet) => void }) {
@@ -120,6 +121,7 @@ export function SetRow({
   onUpdate,
   onComplete,
   onDelete,
+  onOpenPlateCalculator,
 }: SetRowProps) {
   const [attempted, setAttempted] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
@@ -226,6 +228,12 @@ export function SetRow({
                 <PencilLine />
                 Зусилля й нотатка
               </DropdownMenuItem>
+              {onOpenPlateCalculator && (
+                <DropdownMenuItem onClick={onOpenPlateCalculator}>
+                  <Disc3 />
+                  Калькулятор блінів
+                </DropdownMenuItem>
+              )}
               <DropdownMenuItem variant="destructive" onClick={() => onDelete(set.id)}>
                 <Trash2 />
                 Видалити підхід

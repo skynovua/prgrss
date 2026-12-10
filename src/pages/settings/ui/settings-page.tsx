@@ -32,6 +32,7 @@ import {
 } from "@/shared/ui";
 
 import { DeleteAccountButton } from "./delete-account-button";
+import { ExportDataCard } from "./export-data-card";
 import { LogoutButton } from "./logout-button";
 import { ProfileLoading } from "./profile-loading";
 
@@ -103,6 +104,8 @@ export default function SettingsPage() {
       ) : (
         <PageError title="Профіль не завантажився" onRetry={() => void refetch()} />
       )}
+
+      <ExportDataCard />
 
       {!isStandalone() && (
         <Card className="p-0">
