@@ -77,6 +77,7 @@ export const WorkoutExerciseCard = memo(function WorkoutExerciseCard({
         name={we.exercise.name}
         timed={timed}
         expanded={!isCollapsed}
+        instantTransition={collapseImmediately}
         panelId={panelId}
         sets={we.sets.map((set) => set.completed)}
         onOpenDetails={() => onOpenExerciseDetails(we.exercise)}

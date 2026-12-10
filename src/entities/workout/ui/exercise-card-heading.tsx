@@ -14,6 +14,7 @@ export function ExerciseCardHeading({
   onToggle,
   actions,
   planned = false,
+  instantTransition = false,
 }: {
   name: string;
   timed: boolean;
@@ -24,6 +25,7 @@ export function ExerciseCardHeading({
   onToggle: () => void;
   actions: ReactNode;
   planned?: boolean;
+  instantTransition?: boolean;
 }) {
   const completed = sets.filter(Boolean).length;
   return (
@@ -46,29 +48,45 @@ export function ExerciseCardHeading({
           aria-controls={panelId}
           aria-label={`${expanded ? "Згорнути" : "Розгорнути"} вправу ${name}, ${planned ? `заплановано підходів: ${sets.length}` : `виконано ${completed} з ${sets.length} підходів`}`}
         >
-          <span className="flex min-w-0 flex-1 flex-col gap-1">
+          <span className="flex min-w-0 flex-1 flex-col">
             <span className="line-clamp-2 text-sm leading-4 font-semibold" title={name}>
               {name}
             </span>
-            {planned ? (
-              <span className="text-muted-foreground text-xs">Підходів: {sets.length}</span>
-            ) : (
-              <span className="flex min-w-0 items-center gap-1" aria-hidden="true">
-                {sets.map((complete, index) => (
-                  <span
-                    key={index}
-                    className={cn(
-                      "h-1 max-w-5 min-w-0 flex-1 rounded-full",
-                      complete ? "bg-primary" : "bg-muted-foreground/25"
-                    )}
-                  />
-                ))}
+            <span
+              className={cn(
+                "grid transition-[grid-template-rows,opacity,transform] duration-250 ease-out motion-reduce:transition-none",
+                instantTransition && "transition-none",
+                expanded
+                  ? "-translate-y-0.5 grid-rows-[0fr] opacity-0"
+                  : "translate-y-0 grid-rows-[1fr] opacity-100"
+              )}
+              aria-hidden="true"
+            >
+              <span className="min-h-0 overflow-hidden">
+                {planned ? (
+                  <span className="text-muted-foreground block pt-1 text-xs">
+                    Підходів: {sets.length}
+                  </span>
+                ) : (
+                  <span className="flex min-w-0 items-center gap-1 pt-1.5">
+                    {sets.map((complete, index) => (
+                      <span
+                        key={index}
+                        className={cn(
+                          "h-1 max-w-5 min-w-0 flex-1 rounded-full transition-colors duration-200 motion-reduce:transition-none",
+                          complete ? "bg-primary" : "bg-muted-foreground/25"
+                        )}
+                      />
+                    ))}
+                  </span>
+                )}
               </span>
-            )}
+            </span>
           </span>
           <ChevronDown
             className={cn(
-              "text-muted-foreground ml-2 size-4 shrink-0 transition-transform duration-250 motion-reduce:transition-none",
+              "text-muted-foreground ml-2 size-4 shrink-0 transition-transform duration-250 ease-out motion-reduce:transition-none",
+              instantTransition && "transition-none",
               expanded && "rotate-180"
             )}
             aria-hidden="true"
