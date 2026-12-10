@@ -1,14 +1,16 @@
-import { useNavigate, useParams, useSearch } from "@tanstack/react-router";
+import { Link, useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import {
   ArrowDownRight,
   ArrowUpRight,
   CalendarDays,
   ChevronLeft,
+  ChevronRight,
   Dumbbell,
   Loader2,
   Minus,
   Scale,
   TrendingUp,
+  Trophy,
 } from "lucide-react";
 import { useState } from "react";
 
@@ -21,6 +23,13 @@ import {
   PROGRESS_PERIODS as PERIODS,
   useExerciseProgress,
 } from "@/entities/progress";
+import {
+  type ExercisePersonalRecord,
+  formatExerciseRecordContext,
+  formatPersonalRecordValue,
+  PERSONAL_RECORD_LABELS,
+  useExercisePersonalRecords,
+} from "@/entities/workout";
 import { cn } from "@/shared/lib";
 import {
   Button,
@@ -59,6 +68,7 @@ export default function ExerciseProgressPage() {
     refetch,
   } = useExerciseProgress(exerciseId ?? "", period);
   const { data: exercises } = useExercises({ enabled: Boolean(exerciseId) });
+  const { data: personalRecords = [] } = useExercisePersonalRecords(exerciseId);
 
   if (!exerciseId)
     return <PageError title="Вправу не знайдено" description="Перевір посилання на вправу." />;
@@ -136,24 +146,27 @@ export default function ExerciseProgressPage() {
       ) : isError && !exerciseProgress ? (
         <PageError title="Статистика не завантажилася" onRetry={() => void refetch()} />
       ) : !exerciseProgress || points.length === 0 ? (
-        <Empty className="px-0 py-10">
-          <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <Dumbbell />
-            </EmptyMedia>
-            <EmptyTitle>Немає записів за цей період</EmptyTitle>
-            <EmptyDescription>
-              Статистика з’явиться, коли запишеш вагу та повторення цієї вправи.
-            </EmptyDescription>
-          </EmptyHeader>
-          {period !== "all" && (
-            <EmptyContent>
-              <Button variant="outline" onClick={() => setPeriod("all")}>
-                Подивитися за весь час
-              </Button>
-            </EmptyContent>
-          )}
-        </Empty>
+        <div className="flex min-w-0 flex-col gap-6">
+          {personalRecords.length > 0 && <PersonalRecordsCard records={personalRecords} />}
+          <Empty className={cn("px-0", personalRecords.length > 0 ? "py-6" : "py-10")}>
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <Dumbbell />
+              </EmptyMedia>
+              <EmptyTitle>Немає записів за цей період</EmptyTitle>
+              <EmptyDescription>
+                Статистика з’явиться, коли запишеш вагу та повторення цієї вправи.
+              </EmptyDescription>
+            </EmptyHeader>
+            {period !== "all" && (
+              <EmptyContent>
+                <Button variant="outline" onClick={() => setPeriod("all")}>
+                  Подивитися за весь час
+                </Button>
+              </EmptyContent>
+            )}
+          </Empty>
+        </div>
       ) : (
         <div className="flex min-w-0 flex-col gap-6" aria-busy={isFetching}>
           {isError && <RefreshNotice onRetry={() => void refetch()} />}
@@ -185,6 +198,8 @@ export default function ExerciseProgressPage() {
               Динаміка з’явиться після записів ще одного тренувального дня.
             </p>
           )}
+
+          {personalRecords.length > 0 && <PersonalRecordsCard records={personalRecords} />}
 
           {latestPoint && (
             <Card className="gap-4 py-5">
@@ -270,6 +285,57 @@ function LatestStat({ label, value, diff }: { label: string; value: string; diff
         </span>
       </dd>
     </div>
+  );
+}
+
+function PersonalRecordsCard({ records }: { records: readonly ExercisePersonalRecord[] }) {
+  return (
+    <Card className="gap-4 py-5">
+      <CardHeader className="gap-1 px-5">
+        <CardTitle className="flex items-center gap-2">
+          <Trophy className="text-primary size-4 shrink-0" aria-hidden="true" />
+          Особисті рекорди
+        </CardTitle>
+        <CardDescription>За весь час</CardDescription>
+      </CardHeader>
+      <CardContent className="px-5">
+        <ul className="divide-border divide-y">
+          {records.map((record) => {
+            const context = formatExerciseRecordContext(record);
+            return (
+              <li key={record.recordType}>
+                <Link
+                  to="/workout/$id"
+                  params={{ id: record.workoutId }}
+                  className="hover:bg-accent/50 focus-visible:ring-ring -mx-2 flex min-h-11 items-center justify-between gap-3 rounded-xl px-2 py-2.5 transition-colors focus-visible:ring-2 focus-visible:outline-none"
+                >
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium">
+                      {PERSONAL_RECORD_LABELS[record.recordType].label}
+                    </p>
+                    <p className="text-muted-foreground text-xs">
+                      {formatFullDate(record.achievedDate)}
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-2">
+                    <div className="text-right tabular-nums">
+                      <p className="text-base font-semibold">
+                        {formatPersonalRecordValue(record.recordType, record.value)}
+                      </p>
+                      {context && <p className="text-muted-foreground text-xs">{context}</p>}
+                    </div>
+                    <ChevronRight
+                      className="text-muted-foreground size-4 shrink-0"
+                      aria-hidden="true"
+                    />
+                  </div>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </CardContent>
+    </Card>
   );
 }
 

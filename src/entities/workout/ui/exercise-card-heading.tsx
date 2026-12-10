@@ -1,8 +1,10 @@
-import { ChevronDown, Dumbbell, Timer } from "lucide-react";
+import { ChevronDown, Dumbbell, Timer, Trophy } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { cn } from "@/shared/lib";
 import { CardHeader } from "@/shared/ui";
+
+import { formatNewRecordsSummary } from "../model/personal-records";
 
 export function ExerciseCardHeading({
   name,
@@ -15,6 +17,7 @@ export function ExerciseCardHeading({
   actions,
   planned = false,
   instantTransition = false,
+  prCount = 0,
 }: {
   name: string;
   timed: boolean;
@@ -26,6 +29,7 @@ export function ExerciseCardHeading({
   actions: ReactNode;
   planned?: boolean;
   instantTransition?: boolean;
+  prCount?: number;
 }) {
   const completed = sets.filter(Boolean).length;
   return (
@@ -46,7 +50,7 @@ export function ExerciseCardHeading({
           onClick={onToggle}
           aria-expanded={expanded}
           aria-controls={panelId}
-          aria-label={`${expanded ? "Згорнути" : "Розгорнути"} вправу ${name}, ${planned ? `заплановано підходів: ${sets.length}` : `виконано ${completed} з ${sets.length} підходів`}`}
+          aria-label={`${expanded ? "Згорнути" : "Розгорнути"} вправу ${name}, ${planned ? `заплановано підходів: ${sets.length}` : `виконано ${completed} з ${sets.length} підходів`}${prCount > 0 ? `, ${formatNewRecordsSummary(prCount)}` : ""}`}
         >
           <span className="flex min-w-0 flex-1 flex-col">
             <span className="line-clamp-2 text-sm leading-4 font-semibold" title={name}>
@@ -83,6 +87,15 @@ export function ExerciseCardHeading({
               </span>
             </span>
           </span>
+          {prCount > 0 && (
+            <span
+              className="bg-primary/12 text-primary ml-2 inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums"
+              aria-hidden="true"
+            >
+              <Trophy className="size-3" />
+              {prCount > 1 ? `PR ×${prCount}` : "PR"}
+            </span>
+          )}
           <ChevronDown
             className={cn(
               "text-muted-foreground ml-2 size-4 shrink-0 transition-transform duration-250 ease-out motion-reduce:transition-none",

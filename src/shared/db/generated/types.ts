@@ -573,6 +573,18 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      get_exercise_personal_records: {
+        Args: { client_timezone?: string; target_exercise_id: string }
+        Returns: {
+          achieved_date: string
+          duration_s: number
+          record_type: string
+          reps: number
+          value: number
+          weight: number
+          workout_id: string
+        }[]
+      }
       get_latest_exercise_sets: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -618,6 +630,16 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      get_workout_personal_records: {
+        Args: { target_workout_id: string }
+        Returns: {
+          exercise_id: string
+          previous_value: number
+          record_type: string
+          set_id: string
+          value: number
+        }[]
       }
       mark_achievement_states_seen: {
         Args: { achievement_ids: string[] }

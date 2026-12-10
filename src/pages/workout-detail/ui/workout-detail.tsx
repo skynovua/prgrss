@@ -1,5 +1,14 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { Check, ChevronLeft, Ellipsis, Pencil, Plus, RotateCcw, Trash2 } from "lucide-react";
+import {
+  Check,
+  ChevronLeft,
+  Ellipsis,
+  Pencil,
+  Plus,
+  RotateCcw,
+  Trash2,
+  Trophy,
+} from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
 import { toast } from "sonner";
 
@@ -9,11 +18,16 @@ import {
   ExerciseCardActions,
   ExerciseCardHeading,
   type ExerciseData,
+  formatNewRecordsSummary,
+  formatPersonalRecordDelta,
+  formatPersonalRecordValue,
   getExerciseLogPreferences,
   getExerciseTrackingType,
   getSetVolume,
   getWorkingSetNumber,
+  groupWorkoutPersonalRecords,
   hasActiveWorkoutDraftContent,
+  PERSONAL_RECORD_LABELS,
   restoreActiveWorkoutDraft,
   saveActiveWorkoutDraft,
   SET_ROW_GRID,
@@ -21,6 +35,7 @@ import {
   TIMED_SET_ROW_GRID,
   useDeleteWorkout,
   usesDoubleWeight,
+  type WorkoutPersonalRecord,
   type WorkoutWithSets,
 } from "@/entities/workout";
 import { useAuth } from "@/shared/auth";
@@ -44,6 +59,7 @@ const numberFormatter = new Intl.NumberFormat("uk-UA");
 interface WorkoutDetailProps {
   workout: WorkoutWithSets;
   exercises: ExerciseData[];
+  personalRecords?: WorkoutPersonalRecord[];
   onOpenExerciseDetails: (exercise: ExerciseData) => void;
   onBack?: () => void;
   onCreateProgram: () => void;
@@ -54,6 +70,7 @@ interface WorkoutDetailProps {
 export function WorkoutDetail({
   workout,
   exercises,
+  personalRecords = [],
   onOpenExerciseDetails,
   onBack,
   onCreateProgram,
@@ -76,6 +93,24 @@ export function WorkoutDetail({
     existing.push(set);
     grouped.set(set.exercise_id, existing);
   }
+
+  const { bySetId: recordsBySetId, byExerciseId: recordsByExerciseId } =
+    groupWorkoutPersonalRecords(personalRecords);
+  const orderedExerciseRecords = Array.from(grouped.keys()).flatMap((exerciseId) => {
+    const records = recordsByExerciseId.get(exerciseId);
+    if (!records?.length) return [];
+    return [
+      {
+        exerciseId,
+        exerciseName: exerciseMap.get(exerciseId)?.name ?? "Невідома вправа",
+        records,
+      },
+    ];
+  });
+  const totalPersonalRecords = orderedExerciseRecords.reduce(
+    (sum, entry) => sum + entry.records.length,
+    0
+  );
 
   // Статистика (робочі підходи)
   const hasAnySets = workout.sets.length > 0;
@@ -228,6 +263,53 @@ export function WorkoutDetail({
         </Card>
       </div>
 
+      {/* Нові рекорди сесії */}
+      {orderedExerciseRecords.length > 0 && (
+        <Card size="sm" className="gap-0 rounded-2xl py-4">
+          <CardContent className="flex flex-col gap-2.5 px-4">
+            <div className="flex items-center gap-2">
+              <Trophy className="text-primary size-4 shrink-0" aria-hidden="true" />
+              <h2 className="text-sm font-semibold">
+                {formatNewRecordsSummary(totalPersonalRecords)}
+              </h2>
+            </div>
+            <ul className="divide-border divide-y">
+              {orderedExerciseRecords.map(({ exerciseId, exerciseName, records }) => (
+                <li key={exerciseId} className="flex flex-col gap-1 py-2.5 first:pt-0 last:pb-0">
+                  <p className="truncate text-sm font-medium">{exerciseName}</p>
+                  <div className="flex flex-col gap-0.5">
+                    {records.map((record) => (
+                      <div
+                        key={record.recordType}
+                        className="flex items-baseline justify-between gap-3 text-xs"
+                      >
+                        <span className="text-muted-foreground">
+                          {PERSONAL_RECORD_LABELS[record.recordType].label}
+                        </span>
+                        <span className="shrink-0 tabular-nums">
+                          <span className="text-foreground font-semibold">
+                            {formatPersonalRecordValue(record.recordType, record.value)}
+                          </span>{" "}
+                          <span className="text-primary font-medium">
+                            (
+                            {formatPersonalRecordDelta(
+                              record.recordType,
+                              record.value,
+                              record.previousValue
+                            )}
+                            )
+                          </span>
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
+      )}
+
       {hasAnySets && (
         <Button variant="outline" className="w-full" onClick={handleRepeatClick}>
           <RotateCcw data-icon="inline-start" /> Повторити тренування
@@ -268,6 +350,7 @@ export function WorkoutDetail({
                 expanded={isExpanded}
                 panelId={panelId}
                 sets={sets.map(() => true)}
+                prCount={recordsByExerciseId.get(exerciseId)?.length ?? 0}
                 onOpenDetails={() =>
                   onOpenExerciseDetails(
                     exercise ?? {
@@ -324,6 +407,7 @@ export function WorkoutDetail({
 
                     {sortedSets.map((set, index) => {
                       const workingNumber = getWorkingSetNumber(sortedSets, index);
+                      const setRecords = recordsBySetId.get(set.id) ?? [];
                       const estimated1RM =
                         !set.is_warmup && trackingType === "weight-reps" && set.weight && set.reps
                           ? Math.round(calc1RM(set.weight, set.reps))
@@ -382,6 +466,27 @@ export function WorkoutDetail({
                               <Check className="size-4" aria-hidden="true" />
                             </span>
                           </div>
+                          {setRecords.length > 0 && (
+                            <div className="flex flex-wrap gap-1.5 px-1 pt-2">
+                              {setRecords.map((record) => (
+                                <span
+                                  key={record.recordType}
+                                  className="bg-primary/12 text-primary inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium tabular-nums"
+                                >
+                                  <Trophy className="size-3 shrink-0" aria-hidden="true" />
+                                  <span>
+                                    PR · {PERSONAL_RECORD_LABELS[record.recordType].shortLabel} (
+                                    {formatPersonalRecordDelta(
+                                      record.recordType,
+                                      record.value,
+                                      record.previousValue
+                                    )}
+                                    )
+                                  </span>
+                                </span>
+                              ))}
+                            </div>
+                          )}
                           {(set.is_warmup || isBest || set.rpe != null || estimated1RM != null) && (
                             <p className="text-muted-foreground px-1 pt-1.5 text-xs leading-relaxed">
                               {[

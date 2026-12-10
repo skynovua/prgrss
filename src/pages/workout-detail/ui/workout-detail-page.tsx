@@ -2,7 +2,12 @@ import { useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
 
 import { combineTricepsTargets, ExerciseDetailsById } from "@/entities/exercise";
-import { type ExerciseData, useWorkoutDetail, WorkoutLoading } from "@/entities/workout";
+import {
+  type ExerciseData,
+  useWorkoutDetail,
+  useWorkoutPersonalRecords,
+  WorkoutLoading,
+} from "@/entities/workout";
 import { PageError, RefreshNotice } from "@/shared/ui";
 
 import { WorkoutDetail } from "./workout-detail";
@@ -15,6 +20,9 @@ export default function WorkoutDetailPage() {
   const { from } = useSearch({ from: "/app/workout/$id" });
 
   const { data, isPending, isError, refetch } = useWorkoutDetail(id);
+  const { data: personalRecords = [] } = useWorkoutPersonalRecords(
+    data?.workout.finished_at ? id : undefined
+  );
 
   if (!id)
     return (
@@ -41,6 +49,7 @@ export default function WorkoutDetailPage() {
         key={id}
         workout={data.workout}
         exercises={data.exercises}
+        personalRecords={personalRecords}
         onOpenExerciseDetails={setDetailsTarget}
         returnSearch={{ from }}
         onCreateProgram={() => void navigate({ to: "/programs", search: { fromWorkout: id } })}

@@ -7,7 +7,9 @@ import {
   clearActiveWorkoutDraft,
   createInitialState,
   type Exercise,
+  fetchWorkoutPersonalRecords,
   finishWorkout,
+  formatNewRecordsSummary,
   getExerciseLogPreferences,
   getWorkoutReview,
   getWorkoutVolume,
@@ -18,8 +20,11 @@ import {
   saveActiveWorkoutDraft,
   type SavedWorkoutContext,
   toWorkoutOperationError,
+  type WorkoutPersonalRecord,
+  workoutPersonalRecordsQueryOptions,
   workoutReducer,
 } from "@/entities/workout";
+import { withQueryTimeout } from "@/shared/api";
 import { useAuth } from "@/shared/auth";
 
 export function useWorkout(
@@ -123,14 +128,36 @@ export function useWorkout(
 
       draftClosed.current = true;
 
-      toast.success("Тренування збережено");
+      let personalRecords: WorkoutPersonalRecord[] | null = null;
+      const invalidation = invalidateWorkoutQueries(queryClient, { workoutId });
+      try {
+        personalRecords = await withQueryTimeout(
+          (signal) => fetchWorkoutPersonalRecords(workoutId, signal),
+          3000
+        );
+      } catch {
+        // Помилка підрахунку PR не повинна впливати на успішне збереження тренування.
+      }
+
+      await invalidation;
+      if (personalRecords !== null) {
+        queryClient.setQueryData(
+          workoutPersonalRecordsQueryOptions(workoutId).queryKey,
+          personalRecords
+        );
+      }
+
+      toast.success(
+        "Тренування збережено",
+        personalRecords && personalRecords.length > 0
+          ? { description: formatNewRecordsSummary(personalRecords.length) }
+          : undefined
+      );
       if (programSource && !result.programLinked) {
         toast.warning("Тренування збережено без зв’язку з шаблоном", {
           description: "Шаблон видалено або він тимчасово недоступний.",
         });
       }
-
-      await invalidateWorkoutQueries(queryClient, { workoutId });
 
       if (
         !onWorkoutSaved?.({

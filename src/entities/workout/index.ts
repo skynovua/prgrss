@@ -1,8 +1,10 @@
+export * from "./api/personal-records";
 export * from "./api/workout-rpc";
 export * from "./api/workouts";
 export * from "./hooks/use-workouts";
 export * from "./model/exercise-log-preferences";
 export * from "./model/metrics";
+export * from "./model/personal-records";
 export * from "./model/persistence";
 export * from "./model/reducer";
 export { formatRestTime, getRestSeconds, type RestClock } from "./model/rest-clock";

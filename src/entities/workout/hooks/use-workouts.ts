@@ -9,6 +9,7 @@ import { toast } from "sonner";
 
 import { withQueryTimeout } from "@/shared/api";
 
+import { fetchExercisePersonalRecords, fetchWorkoutPersonalRecords } from "../api/personal-records";
 import { toWorkoutOperationError } from "../api/workout-rpc";
 import {
   deleteWorkout,
@@ -29,6 +30,8 @@ export function invalidateWorkoutQueries(
     ["previousSets"],
     ["progress"],
     ["exercise", "popular"],
+    ["workoutPersonalRecords"],
+    ["exercisePersonalRecords"],
     ...(options.workoutId
       ? [["workout", options.workoutId]]
       : options.includeWorkoutDetail
@@ -44,6 +47,30 @@ export function useWorkoutDetail(id: string | undefined) {
     queryKey: ["workout", id],
     queryFn: ({ signal }) => withQueryTimeout((s) => fetchWorkoutDetail(id!, s), undefined, signal),
     enabled: !!id,
+  });
+}
+
+export function workoutPersonalRecordsQueryOptions(workoutId: string) {
+  return queryOptions({
+    queryKey: ["workoutPersonalRecords", workoutId],
+    queryFn: ({ signal }) =>
+      withQueryTimeout((s) => fetchWorkoutPersonalRecords(workoutId, s), undefined, signal),
+  });
+}
+
+export function useWorkoutPersonalRecords(workoutId: string | undefined) {
+  return useQuery({
+    ...workoutPersonalRecordsQueryOptions(workoutId ?? ""),
+    enabled: !!workoutId,
+  });
+}
+
+export function useExercisePersonalRecords(exerciseId: string | undefined) {
+  return useQuery({
+    queryKey: ["exercisePersonalRecords", exerciseId],
+    queryFn: ({ signal }) =>
+      withQueryTimeout((s) => fetchExercisePersonalRecords(exerciseId!, s), undefined, signal),
+    enabled: !!exerciseId,
   });
 }
 
