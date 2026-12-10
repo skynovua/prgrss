@@ -7,7 +7,6 @@ export type Workout = Database["public"]["Tables"]["workouts"]["Row"];
 export type Set = Database["public"]["Tables"]["sets"]["Row"];
 export type SetInsert = Database["public"]["Tables"]["sets"]["Insert"];
 export type WorkoutInsert = Database["public"]["Tables"]["workouts"]["Insert"];
-export type BodyMeasurement = Database["public"]["Tables"]["body_measurements"]["Row"];
 
 // Складені типи для компонентів
 export type SetData = Pick<

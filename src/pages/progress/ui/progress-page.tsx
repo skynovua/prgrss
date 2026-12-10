@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { Activity, Award, CalendarDays, Clock3, Dumbbell, Loader2 } from "lucide-react";
 import { useState } from "react";
 
-import { ExerciseProgressChart, type Period } from "@/entities/progress";
+import { ExerciseProgressChart, type Period, ProgressSectionSwitch } from "@/entities/progress";
 import {
   Button,
   buttonVariants,
@@ -46,6 +46,8 @@ export default function ProgressPage() {
           <Award />
         </Link>
       </PageHeader>
+
+      <ProgressSectionSwitch active="workouts" />
 
       <div className="flex flex-col gap-2">
         <div className="scrollbar-none overflow-x-auto">

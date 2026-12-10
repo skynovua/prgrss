@@ -136,10 +136,13 @@ export type Database = {
           body_fat: number | null
           body_weight: number | null
           chest: number | null
+          created_at: string
           hips: number | null
           id: string
           legs: number | null
           measured_at: string
+          notes: string | null
+          updated_at: string
           user_id: string
           waist: number | null
         }
@@ -149,10 +152,13 @@ export type Database = {
           body_fat?: number | null
           body_weight?: number | null
           chest?: number | null
+          created_at?: string
           hips?: number | null
           id?: string
           legs?: number | null
           measured_at: string
+          notes?: string | null
+          updated_at?: string
           user_id: string
           waist?: number | null
         }
@@ -161,10 +167,13 @@ export type Database = {
           body_fat?: number | null
           body_weight?: number | null
           chest?: number | null
+          created_at?: string
           hips?: number | null
           id?: string
           legs?: number | null
           measured_at?: string
+          notes?: string | null
+          updated_at?: string
           user_id?: string
           waist?: number | null
         }

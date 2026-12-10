@@ -30,6 +30,8 @@ test("не пропонує перезавантаження на екранах
     ["/programs", "?fromWorkout=w-1"],
     ["/programs/123", "?edit=true"],
     ["/programs/123", "?from=dashboard&edit=true"],
+    ["/progress/body", "?new=true"],
+    ["/progress/body", "?edit=2026-12-08"],
   ])
     assert.equal(canOfferPwaUpdate(path, search), false, `${path}${search}`);
 
@@ -42,6 +44,8 @@ test("не пропонує перезавантаження на екранах
     ["/programs/123", "?from=dashboard"],
     ["/settings", ""],
     ["/progress", ""],
+    ["/progress/body", ""],
+    ["/progress/body", "?metric=waist&period=1y"],
     ["/progress/exercise/123", ""],
     ["/achievements", ""],
     ["/install", ""],

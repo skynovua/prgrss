@@ -1,7 +1,7 @@
 const PROGRAM_DETAIL_RE = /^\/programs\/[^/]+$/;
 const WORKOUT_EDIT_RE = /^\/workout\/[^/]+\/edit$/;
 
-function hasProgramEditorSearch(pathname: string, search: string): boolean {
+function hasActiveEditorSearch(pathname: string, search: string): boolean {
   if (!search) return false;
   const params = new URLSearchParams(search);
   if (pathname === "/programs") {
@@ -13,6 +13,9 @@ function hasProgramEditorSearch(pathname: string, search: string): boolean {
   }
   if (PROGRAM_DETAIL_RE.test(pathname)) {
     return params.get("edit") === "true";
+  }
+  if (pathname === "/progress/body") {
+    return params.get("new") === "true" || Boolean(params.get("edit")?.trim());
   }
   return false;
 }
@@ -29,7 +32,7 @@ export function canOfferPwaUpdate(pathname: string, search = "") {
     return false;
   }
 
-  return !hasProgramEditorSearch(normalizedPath, search);
+  return !hasActiveEditorSearch(normalizedPath, search);
 }
 
 export function createPwaUpdateManager({

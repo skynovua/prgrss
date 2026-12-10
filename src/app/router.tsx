@@ -29,6 +29,10 @@ import {
   validateProgramsSearch,
 } from "@/pages/programs/index.loading";
 import { ProgressLoading } from "@/pages/progress/index.loading";
+import {
+  ProgressBodyLoading,
+  validateBodyProgressSearch,
+} from "@/pages/progress-body/index.loading";
 import { ExerciseProgressLoading } from "@/pages/progress-exercise/index.loading";
 import type { AuthContextType } from "@/shared/auth";
 import { PageError, Toaster } from "@/shared/ui";
@@ -201,6 +205,14 @@ const progressRoute = createRoute({
   pendingComponent: ProgressLoading,
 });
 
+const progressBodyRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/progress/body",
+  validateSearch: validateBodyProgressSearch,
+  component: lazyRouteComponent(() => import("@/pages/progress-body")),
+  pendingComponent: ProgressBodyLoading,
+});
+
 const exerciseProgressRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/progress/exercise/$exerciseId",
@@ -260,6 +272,7 @@ const routeTree = rootRoute.addChildren([
     workoutDetailRoute,
     workoutEditRoute,
     progressRoute,
+    progressBodyRoute,
     exerciseProgressRoute,
     settingsRoute,
     programsRoute,
