@@ -154,4 +154,11 @@ export function clearActiveWorkoutDraft(userId: string | undefined, expectedWork
   }
 }
 
+export function hasActiveWorkoutDraftContent(draft: ActiveWorkoutDraft | null | undefined) {
+  return Boolean(
+    draft &&
+    (draft.exercises.length > 0 || draft.name.trim() || draft.notes.trim() || draft.programSource)
+  );
+}
+
 export { ACTIVE_WORKOUT_DRAFT_EVENT };

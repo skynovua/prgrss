@@ -4,6 +4,7 @@ import { test } from "node:test";
 
 import { extendRestClock, getRestSeconds, startRestClock, toggleRestClock } from "./rest-clock.ts";
 import {
+  buildWorkoutExercisesFromHistory,
   createWorkoutSet,
   formatSetSummary,
   getExerciseTrackingType,
@@ -501,4 +502,84 @@ test("застаріле повідомлення delete_workout_cascade мап�
   );
   assert.equal(mapped.kind, "not-found");
   assert.equal(mapped.message, "Тренування не знайдено");
+});
+
+test("buildWorkoutExercisesFromHistory сортує підходи, скидає статус/нотатки/RPE і підставляє відпочинок", () => {
+  const result = buildWorkoutExercisesFromHistory(
+    {
+      sets: [
+        {
+          id: "s-2",
+          exercise_id: "bench",
+          set_number: 2,
+          weight: 85,
+          reps: 6,
+          rpe: 9,
+          duration_s: null,
+          notes: "Важко",
+        },
+        {
+          id: "s-1",
+          exercise_id: "bench",
+          set_number: 1,
+          weight: 80,
+          reps: 8,
+          rpe: 8,
+          duration_s: null,
+          notes: null,
+        },
+        {
+          id: "s-3",
+          exercise_id: "plank",
+          set_number: 1,
+          weight: null,
+          reps: null,
+          rpe: null,
+          duration_s: 60,
+          notes: "Стабільно",
+        },
+      ],
+    },
+    [
+      {
+        id: "bench",
+        name: "Жим лежачи",
+        muscle_group: "chest",
+        equipment: "barbell",
+        catalog_key: "barbell-bench-press",
+      },
+      {
+        id: "plank",
+        name: "Планка",
+        muscle_group: "core",
+        equipment: "bodyweight",
+        catalog_key: "plank",
+      },
+    ],
+    (exerciseId) => (exerciseId === "bench" ? 120 : undefined)
+  );
+
+  assert.equal(result.length, 2);
+  assert.equal(result[0].exercise.id, "bench");
+  assert.equal(result[0].trackingType, "weight-reps");
+  assert.equal(result[0].restSeconds, 120);
+  assert.deepEqual(
+    result[0].sets.map(({ setNumber, weight, reps, rpe, notes, completed }) => ({
+      setNumber,
+      weight,
+      reps,
+      rpe,
+      notes,
+      completed,
+    })),
+    [
+      { setNumber: 1, weight: 80, reps: 8, rpe: null, notes: null, completed: false },
+      { setNumber: 2, weight: 85, reps: 6, rpe: null, notes: null, completed: false },
+    ]
+  );
+  assert.notEqual(result[0].sets[0].id, "s-1");
+  assert.equal(result[1].trackingType, "duration");
+  assert.equal(result[1].restSeconds, 90);
+  assert.equal(result[1].sets[0].durationS, 60);
+  assert.equal(result[1].sets[0].notes, null);
 });

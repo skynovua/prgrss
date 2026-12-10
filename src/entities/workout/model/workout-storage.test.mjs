@@ -13,6 +13,7 @@ registerHooks({
 
 const {
   clearActiveWorkoutDraft,
+  hasActiveWorkoutDraftContent,
   hasLegacyWorkoutDraft,
   restoreActiveWorkoutDraft,
   restoreLegacyWorkoutDraft,
@@ -187,4 +188,24 @@ test("пошкоджене джерело шаблону не заважає в�
   });
   assert.equal(restoreActiveWorkoutDraft("a").programSource, null);
   assert.equal(restoreActiveWorkoutDraft("a").name, "A");
+});
+
+test("hasActiveWorkoutDraftContent ігнорує повністю порожню чернетку й реагує на дані", () => {
+  const empty = {
+    workoutId: "w-1",
+    exercises: [],
+    startedAt: "2026-12-10T10:00:00Z",
+    restClock: null,
+    name: "   ",
+    notes: "",
+    programSource: null,
+    updatedAt: "2026-12-10T10:00:00Z",
+  };
+  assert.equal(hasActiveWorkoutDraftContent(null), false);
+  assert.equal(hasActiveWorkoutDraftContent(empty), false);
+  assert.equal(hasActiveWorkoutDraftContent({ ...empty, name: "Ноги" }), true);
+  assert.equal(
+    hasActiveWorkoutDraftContent({ ...empty, exercises: [{ instanceId: "e-1" }] }),
+    true
+  );
 });

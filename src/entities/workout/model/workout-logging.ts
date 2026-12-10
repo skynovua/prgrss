@@ -4,6 +4,7 @@ import type {
   LocalSet,
   PreviousSetData,
   WorkoutExercise,
+  WorkoutWithSets,
 } from "./types";
 
 export const TRACKING_TYPES = [
@@ -149,4 +150,46 @@ export function formatSetSummary(
   const weight = set.weight == null ? null : setNumberFormatter.format(set.weight);
   if (trackingType === "bodyweight" && !set.weight) return `${set.reps} повт.`;
   return weight == null ? `${set.reps} повт.` : `${weight} кг × ${set.reps}`;
+}
+
+export function buildWorkoutExercisesFromHistory(
+  workout: Pick<WorkoutWithSets, "sets">,
+  exercises: readonly ExerciseData[],
+  getRestSeconds?: (exerciseId: string) => number | undefined
+): WorkoutExercise[] {
+  const exerciseMap = new Map(exercises.map((exercise) => [exercise.id, exercise]));
+  const grouped = new Map<string, WorkoutWithSets["sets"]>();
+  for (const set of workout.sets) {
+    const existing = grouped.get(set.exercise_id) ?? [];
+    existing.push(set);
+    grouped.set(set.exercise_id, existing);
+  }
+
+  return Array.from(grouped, ([exerciseId, sets]) => {
+    const sortedSets = [...sets].sort((a, b) => a.set_number - b.set_number);
+    const exercise = exerciseMap.get(exerciseId) ?? {
+      id: exerciseId,
+      name: "Невідома вправа",
+      muscle_group: null,
+      equipment: null,
+    };
+    const trackingType = getExerciseTrackingType(
+      exercise,
+      sortedSets.map((set) => ({ durationS: set.duration_s }))
+    );
+
+    return {
+      instanceId: crypto.randomUUID(),
+      exercise,
+      trackingType,
+      restSeconds: getRestSeconds?.(exerciseId) ?? 90,
+      sets: sortedSets.map((set, index) =>
+        createWorkoutSet(trackingType, index + 1, {
+          weight: set.weight,
+          reps: set.reps,
+          durationS: set.duration_s,
+        })
+      ),
+    };
+  });
 }

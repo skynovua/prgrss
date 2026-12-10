@@ -1,14 +1,20 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { Check, ChevronLeft, Ellipsis, Pencil, Plus, Trash2 } from "lucide-react";
+import { Check, ChevronLeft, Ellipsis, Pencil, Plus, RotateCcw, Trash2 } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
+import { toast } from "sonner";
 
 import {
+  buildWorkoutExercisesFromHistory,
   calc1RM,
   ExerciseCardActions,
   ExerciseCardHeading,
   type ExerciseData,
+  getExerciseLogPreferences,
   getExerciseTrackingType,
   getSetVolume,
+  hasActiveWorkoutDraftContent,
+  restoreActiveWorkoutDraft,
+  saveActiveWorkoutDraft,
   SET_ROW_GRID,
   type SetData,
   TIMED_SET_ROW_GRID,
@@ -16,6 +22,7 @@ import {
   usesDoubleWeight,
   type WorkoutWithSets,
 } from "@/entities/workout";
+import { useAuth } from "@/shared/auth";
 import { cn } from "@/shared/lib";
 import {
   Button,
@@ -52,9 +59,11 @@ export function WorkoutDetail({
   returnSearch,
   children,
 }: WorkoutDetailProps) {
+  const { user } = useAuth();
   const navigate = useNavigate();
   const deleteWorkoutMutation = useDeleteWorkout();
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [repeatDialogOpen, setRepeatDialogOpen] = useState(false);
   const [expandedExercises, setExpandedExercises] = useState<Set<string>>(() => new Set());
   const panelIdPrefix = useId();
 
@@ -87,6 +96,43 @@ export function WorkoutDetail({
     });
   };
 
+  const startRepeatedWorkout = () => {
+    const draftExercises = buildWorkoutExercisesFromHistory(
+      workout,
+      exercises,
+      (exerciseId) => getExerciseLogPreferences(user?.id, exerciseId).restSeconds
+    );
+    if (!user?.id || draftExercises.length === 0) return;
+    const workoutId = crypto.randomUUID();
+    saveActiveWorkoutDraft({
+      userId: user.id,
+      workoutId,
+      exercises: draftExercises,
+      startedAt: new Date().toISOString(),
+      restClock: null,
+      name: workout.name ?? "",
+      notes: "",
+      programSource: null,
+    });
+    if (restoreActiveWorkoutDraft(user.id)?.workoutId !== workoutId) {
+      toast.error("Не вдалося почати тренування", {
+        description: "Перевір доступ до сховища на пристрої.",
+      });
+      return;
+    }
+    setRepeatDialogOpen(false);
+    void navigate({ to: "/workout/new" });
+  };
+
+  const handleRepeatClick = () => {
+    if (!user?.id || totalSets === 0) return;
+    if (hasActiveWorkoutDraftContent(restoreActiveWorkoutDraft(user.id))) {
+      setRepeatDialogOpen(true);
+      return;
+    }
+    startRepeatedWorkout();
+  };
+
   return (
     <div className="flex flex-1 flex-col gap-5 p-4">
       <PageHeader className="-mx-4 -mt-4 grid grid-cols-[5.5rem_minmax(0,1fr)_5.5rem] px-4 md:-mx-4 md:px-4">
@@ -109,6 +155,9 @@ export function WorkoutDetail({
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuGroup>
+                <DropdownMenuItem disabled={totalSets === 0} onClick={handleRepeatClick}>
+                  <RotateCcw /> Повторити тренування
+                </DropdownMenuItem>
                 <DropdownMenuItem
                   render={
                     <Link
@@ -173,6 +222,12 @@ export function WorkoutDetail({
           </CardContent>
         </Card>
       </div>
+
+      {totalSets > 0 && (
+        <Button variant="outline" className="w-full" onClick={handleRepeatClick}>
+          <RotateCcw data-icon="inline-start" /> Повторити тренування
+        </Button>
+      )}
 
       {/* Вправи з підходами */}
       <div className="flex flex-col gap-3">
@@ -345,6 +400,17 @@ export function WorkoutDetail({
       )}
 
       {children}
+
+      {/* Діалог заміни чернетки при повторі */}
+      <ConfirmDialog
+        open={repeatDialogOpen}
+        onOpenChange={setRepeatDialogOpen}
+        title="Почати нове тренування?"
+        description="Поточну незавершену чернетку буде замінено вправами з цього тренування."
+        confirmText="Почати"
+        isDestructive
+        onConfirm={startRepeatedWorkout}
+      />
 
       {/* Діалог видалення */}
       <ConfirmDialog
