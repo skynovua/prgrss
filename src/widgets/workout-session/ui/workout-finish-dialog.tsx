@@ -49,6 +49,11 @@ export function WorkoutFinishDialog({
   const [name, setName] = useState(initialName ?? "");
   const [notes, setNotes] = useState(initialNotes ?? "");
   const review = getWorkoutReview(exercises);
+  const completedWarmupSets = exercises.reduce(
+    (acc, we) => acc + we.sets.filter((set) => set.completed && set.isWarmup).length,
+    0
+  );
+  const completedWorkingSets = review.completedSets - completedWarmupSets;
   const canSave = review.completedSets > 0 && review.invalidSets.length === 0;
 
   return (
@@ -73,7 +78,12 @@ export function WorkoutFinishDialog({
           </div>
           <div>
             <dt className="text-muted-foreground text-xs">Підходи</dt>
-            <dd className="mt-1 text-xl font-medium tabular-nums">{review.completedSets}</dd>
+            <dd className="mt-1 text-xl font-medium tabular-nums">{completedWorkingSets}</dd>
+            {completedWarmupSets > 0 && (
+              <dd className="text-muted-foreground text-[11px] tabular-nums">
+                +{completedWarmupSets} розм.
+              </dd>
+            )}
           </div>
           <div>
             <dt className="text-muted-foreground text-xs">Об’єм, кг</dt>

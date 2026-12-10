@@ -351,6 +351,7 @@ export type Database = {
           duration_s: number | null
           exercise_id: string
           id: string
+          is_warmup: boolean
           notes: string | null
           reps: number | null
           rpe: number | null
@@ -364,6 +365,7 @@ export type Database = {
           duration_s?: number | null
           exercise_id: string
           id?: string
+          is_warmup?: boolean
           notes?: string | null
           reps?: number | null
           rpe?: number | null
@@ -376,6 +378,7 @@ export type Database = {
           duration_s?: number | null
           exercise_id?: string
           id?: string
+          is_warmup?: boolean
           notes?: string | null
           reps?: number | null
           rpe?: number | null

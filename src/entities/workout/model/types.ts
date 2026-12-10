@@ -11,7 +11,15 @@ export type WorkoutInsert = Database["public"]["Tables"]["workouts"]["Insert"];
 // Складені типи для компонентів
 export type SetData = Pick<
   Set,
-  "id" | "set_number" | "weight" | "reps" | "rpe" | "duration_s" | "exercise_id" | "notes"
+  | "id"
+  | "set_number"
+  | "weight"
+  | "reps"
+  | "rpe"
+  | "duration_s"
+  | "exercise_id"
+  | "notes"
+  | "is_warmup"
 >;
 export type ExerciseData = Pick<Exercise, "id" | "name" | "muscle_group" | "equipment"> &
   Partial<Pick<Exercise, "catalog_key">>;
@@ -52,6 +60,7 @@ export interface LocalSet {
   rpe: number | null;
   durationS: number | null;
   completed: boolean;
+  isWarmup?: boolean;
   notes?: string | null;
   inputValues?: Partial<Record<"weight" | "reps" | "durationS", string>>;
 }

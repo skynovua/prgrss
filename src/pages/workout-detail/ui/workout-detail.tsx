@@ -12,6 +12,7 @@ import {
   getExerciseLogPreferences,
   getExerciseTrackingType,
   getSetVolume,
+  getWorkingSetNumber,
   hasActiveWorkoutDraftContent,
   restoreActiveWorkoutDraft,
   saveActiveWorkoutDraft,
@@ -76,8 +77,10 @@ export function WorkoutDetail({
     grouped.set(set.exercise_id, existing);
   }
 
-  // Статистика
-  const totalSets = workout.sets.length;
+  // Статистика (робочі підходи)
+  const hasAnySets = workout.sets.length > 0;
+  const warmupSetsCount = workout.sets.filter((set) => set.is_warmup).length;
+  const totalSets = workout.sets.length - warmupSetsCount;
   const totalVolume = workout.sets.reduce((acc, set) => {
     const exercise = exerciseMap.get(set.exercise_id);
     return acc + getSetVolume(set, exercise);
@@ -125,7 +128,7 @@ export function WorkoutDetail({
   };
 
   const handleRepeatClick = () => {
-    if (!user?.id || totalSets === 0) return;
+    if (!user?.id || !hasAnySets) return;
     if (hasActiveWorkoutDraftContent(restoreActiveWorkoutDraft(user.id))) {
       setRepeatDialogOpen(true);
       return;
@@ -155,7 +158,7 @@ export function WorkoutDetail({
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuGroup>
-                <DropdownMenuItem disabled={totalSets === 0} onClick={handleRepeatClick}>
+                <DropdownMenuItem disabled={!hasAnySets} onClick={handleRepeatClick}>
                   <RotateCcw /> Повторити тренування
                 </DropdownMenuItem>
                 <DropdownMenuItem
@@ -210,7 +213,9 @@ export function WorkoutDetail({
         <Card className="p-0">
           <CardContent className="flex flex-col items-center px-3 py-4">
             <span className="text-xl font-bold tabular-nums">{totalSets}</span>
-            <span className="text-muted-foreground text-xs">підходів</span>
+            <span className="text-muted-foreground text-xs">
+              {warmupSetsCount > 0 ? `підх. (+${warmupSetsCount} р.)` : "підходів"}
+            </span>
           </CardContent>
         </Card>
         <Card className="p-0">
@@ -223,7 +228,7 @@ export function WorkoutDetail({
         </Card>
       </div>
 
-      {totalSets > 0 && (
+      {hasAnySets && (
         <Button variant="outline" className="w-full" onClick={handleRepeatClick}>
           <RotateCcw data-icon="inline-start" /> Повторити тренування
         </Button>
@@ -241,8 +246,10 @@ export function WorkoutDetail({
             { equipment: exercise?.equipment ?? null, catalog_key: null },
             sortedSets.map((set) => ({ durationS: set.duration_s }))
           );
+          const workingSetsCount = sortedSets.filter((set) => !set.is_warmup).length;
           const bestSet = sortedSets.reduce(
             (best, s) => {
+              if (s.is_warmup) return best;
               const rm = s.weight && s.reps ? calc1RM(s.weight, s.reps) : 0;
               return rm > (best.rm ?? 0) ? { set: s, rm } : best;
             },
@@ -315,12 +322,14 @@ export function WorkoutDetail({
                       <span className="sr-only">Виконано</span>
                     </div>
 
-                    {sortedSets.map((set) => {
+                    {sortedSets.map((set, index) => {
+                      const workingNumber = getWorkingSetNumber(sortedSets, index);
                       const estimated1RM =
-                        trackingType === "weight-reps" && set.weight && set.reps
+                        !set.is_warmup && trackingType === "weight-reps" && set.weight && set.reps
                           ? Math.round(calc1RM(set.weight, set.reps))
                           : null;
-                      const isBest = bestSet.set?.id === set.id && sortedSets.length > 1;
+                      const isBest =
+                        !set.is_warmup && bestSet.set?.id === set.id && workingSetsCount > 1;
                       const weight = set.weight == null ? "—" : numberFormatter.format(set.weight);
                       const cell =
                         "bg-background/60 border-border flex h-11 min-w-0 items-center justify-center rounded-lg border px-2 text-center text-sm font-medium tabular-nums";
@@ -332,8 +341,18 @@ export function WorkoutDetail({
                               trackingType === "duration" ? TIMED_SET_ROW_GRID : SET_ROW_GRID
                             }
                           >
-                            <span className={cell} aria-label={`Підхід ${set.set_number}`}>
-                              {set.set_number}
+                            <span
+                              className={cn(
+                                cell,
+                                set.is_warmup && "bg-muted/60 text-muted-foreground border-dashed"
+                              )}
+                              aria-label={
+                                set.is_warmup
+                                  ? "Розминковий підхід"
+                                  : `Підхід ${workingNumber ?? set.set_number}`
+                              }
+                            >
+                              {set.is_warmup ? "Р" : (workingNumber ?? set.set_number)}
                             </span>
                             {trackingType === "duration" ? (
                               <span
@@ -363,9 +382,10 @@ export function WorkoutDetail({
                               <Check className="size-4" aria-hidden="true" />
                             </span>
                           </div>
-                          {(isBest || set.rpe != null || estimated1RM != null) && (
+                          {(set.is_warmup || isBest || set.rpe != null || estimated1RM != null) && (
                             <p className="text-muted-foreground px-1 pt-1.5 text-xs leading-relaxed">
                               {[
+                                set.is_warmup ? "Розминка" : null,
                                 isBest ? "Найкращий підхід" : null,
                                 set.rpe != null ? `RPE ${numberFormatter.format(set.rpe)}` : null,
                                 estimated1RM != null ? `Оц. 1ПМ: ${estimated1RM} кг` : null,

@@ -8,6 +8,7 @@ import {
   type ExerciseData,
   ExerciseOptionsForm,
   formatRestTime,
+  getWorkingSetNumber,
   type PreviousSetData,
   saveExerciseLogPreferences,
   SET_ROW_GRID,
@@ -154,37 +155,45 @@ export const WorkoutExerciseCard = memo(function WorkoutExerciseCard({
               {!timed && <span>Повт.</span>}
               <span className="sr-only">Виконано</span>
             </div>
-            {we.sets.map((set) => (
-              <SetRow
-                key={`${set.id}-${we.trackingType}`}
-                set={set}
-                trackingType={we.trackingType}
-                exerciseName={we.exercise.name}
-                previousSet={previousSets?.find((previous) => previous.setNumber === set.setNumber)}
-                onUpdate={(updated) =>
-                  dispatch({ type: "UPDATE_SET", exerciseIndex, set: updated })
-                }
-                onComplete={(updated) =>
-                  dispatch({
-                    type: "COMPLETE_SET",
-                    exerciseIndex,
-                    set: updated,
-                    autoTimer: autoRestTimer,
-                    now: Date.now(),
-                  })
-                }
-                onDelete={() => {
-                  dispatch({ type: "DELETE_SET", exerciseIndex, setId: set.id });
-                  toast("Підхід видалено", {
-                    action: {
-                      label: "Скасувати",
-                      onClick: () =>
-                        dispatch({ type: "RESTORE_SET", exercise: we, exerciseIndex, set }),
-                    },
-                  });
-                }}
-              />
-            ))}
+            {we.sets.map((set, index) => {
+              const workingSetNumber = getWorkingSetNumber(we.sets, index);
+              return (
+                <SetRow
+                  key={`${set.id}-${we.trackingType}`}
+                  set={set}
+                  workingSetNumber={workingSetNumber}
+                  trackingType={we.trackingType}
+                  exerciseName={we.exercise.name}
+                  previousSet={
+                    workingSetNumber != null
+                      ? previousSets?.find((previous) => previous.setNumber === workingSetNumber)
+                      : undefined
+                  }
+                  onUpdate={(updated) =>
+                    dispatch({ type: "UPDATE_SET", exerciseIndex, set: updated })
+                  }
+                  onComplete={(updated) =>
+                    dispatch({
+                      type: "COMPLETE_SET",
+                      exerciseIndex,
+                      set: updated,
+                      autoTimer: autoRestTimer,
+                      now: Date.now(),
+                    })
+                  }
+                  onDelete={() => {
+                    dispatch({ type: "DELETE_SET", exerciseIndex, setId: set.id });
+                    toast("Підхід видалено", {
+                      action: {
+                        label: "Скасувати",
+                        onClick: () =>
+                          dispatch({ type: "RESTORE_SET", exercise: we, exerciseIndex, set }),
+                      },
+                    });
+                  }}
+                />
+              );
+            })}
             <div className="mt-2 flex flex-wrap gap-2">
               <Button
                 variant="outline"

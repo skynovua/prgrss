@@ -45,6 +45,7 @@ export function buildWorkoutSetsPayload(workoutExercises: WorkoutExercise[]) {
           rpe: set.rpe,
           duration_s: we.trackingType === "duration" ? set.durationS : null,
           notes: set.notes?.trim() || null,
+          is_warmup: Boolean(set.isWarmup),
         };
       })
   );

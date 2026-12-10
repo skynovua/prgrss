@@ -156,6 +156,7 @@ export function workoutReducer(state: WorkoutState, action: WorkoutAction): Work
       const shouldStartTimer =
         action.autoTimer &&
         action.set.completed &&
+        !action.set.isWarmup &&
         !previousSet?.completed &&
         exercise.restSeconds > 0;
       return {

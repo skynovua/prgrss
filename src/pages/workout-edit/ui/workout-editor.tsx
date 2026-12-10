@@ -51,6 +51,7 @@ function workoutToEditorState(
         rpe: set.rpe,
         durationS: set.duration_s,
         notes: set.notes,
+        isWarmup: set.is_warmup,
         completed: true,
       }));
     return {

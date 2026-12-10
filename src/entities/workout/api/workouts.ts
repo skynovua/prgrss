@@ -64,7 +64,7 @@ export async function fetchWorkoutDetail(id: string, signal?: AbortSignal) {
   let query = supabase
     .from("workouts")
     .select(
-      "*, sets(id, set_number, weight, reps, rpe, duration_s, notes, exercise_id, exercises(id, name, muscle_group, equipment, catalog_key, exercise_muscles(activation_score, anatomical_muscles(key, name, muscle_group, sort_order))))"
+      "*, sets(id, set_number, weight, reps, rpe, duration_s, notes, is_warmup, exercise_id, exercises(id, name, muscle_group, equipment, catalog_key, exercise_muscles(activation_score, anatomical_muscles(key, name, muscle_group, sort_order))))"
     )
     .eq("id", id);
   if (signal) query = query.abortSignal(signal);

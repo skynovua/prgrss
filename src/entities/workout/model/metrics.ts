@@ -2,7 +2,9 @@ import type { Exercise, LocalSet, SetData, WorkoutExercise } from "./types";
 import { isSetValid } from "./workout-logging";
 
 type ExerciseWithEquipment = Pick<Exercise, "equipment"> | null | undefined;
-type WeightedSet = Pick<LocalSet, "weight" | "reps"> | Pick<SetData, "weight" | "reps">;
+type WeightedSet =
+  | (Pick<LocalSet, "weight" | "reps"> & Partial<Pick<LocalSet, "isWarmup">>)
+  | (Pick<SetData, "weight" | "reps"> & Partial<Pick<SetData, "is_warmup">>);
 
 export function calc1RM(weight: number, reps: number): number {
   if (weight <= 0 || reps <= 0) return 0;
@@ -18,6 +20,9 @@ export function getWeightPlaceholder(previousWeight?: number | null): string {
 }
 
 export function getSetVolume(set: WeightedSet, exercise: ExerciseWithEquipment): number {
+  if (("isWarmup" in set && set.isWarmup) || ("is_warmup" in set && set.is_warmup)) {
+    return 0;
+  }
   const weight = set.weight ?? 0;
   const reps = set.reps ?? 0;
   const multiplier = usesDoubleWeight(exercise) ? 2 : 1;

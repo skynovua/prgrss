@@ -9,6 +9,7 @@ import {
   formatSetSummary,
   getExerciseTrackingType,
   getSetErrors,
+  getWorkingSetNumber,
   getWorkoutReview,
   isSetValid,
   parseWorkoutNumber,
@@ -582,4 +583,75 @@ test("buildWorkoutExercisesFromHistory сортує підходи, скидає
   assert.equal(result[1].restSeconds, 90);
   assert.equal(result[1].sets[0].durationS, 60);
   assert.equal(result[1].sets[0].notes, null);
+});
+
+test("розминкові підходи не йдуть в об’єм, пропускають нумерацію робочих, зберігають is_warmup і не запускають автотаймер", async () => {
+  const { getSetVolume, getWorkoutVolume } = await import("./metrics.ts");
+  const { createInitialState, workoutReducer } = await import("./reducer.ts");
+  const { buildWorkoutSetsPayload } = await import("../api/workout-rpc.ts");
+
+  const exercise = {
+    id: "bench",
+    name: "Жим лежачи",
+    muscle_group: "chest",
+    equipment: "barbell",
+  };
+  const warmup = {
+    ...createWorkoutSet("weight-reps", 1, { weight: 40, reps: 10 }),
+    isWarmup: true,
+  };
+  const work1 = createWorkoutSet("weight-reps", 2, { weight: 80, reps: 8 });
+  const work2 = createWorkoutSet("weight-reps", 3, { weight: 85, reps: 6 });
+
+  assert.equal(getWorkingSetNumber([warmup, work1, work2], 0), null);
+  assert.equal(getWorkingSetNumber([warmup, work1, work2], 1), 1);
+  assert.equal(getWorkingSetNumber([warmup, work1, work2], 2), 2);
+  assert.equal(getSetVolume(warmup, exercise), 0);
+  assert.equal(getSetVolume({ weight: 40, reps: 10, is_warmup: true }, exercise), 0);
+
+  const we = {
+    instanceId: "ex-1",
+    exercise,
+    trackingType: "weight-reps",
+    restSeconds: 90,
+    sets: [warmup, work1],
+  };
+  const afterWarmup = workoutReducer(
+    { ...createInitialState(), exercises: [we] },
+    {
+      type: "COMPLETE_SET",
+      exerciseIndex: 0,
+      set: { ...warmup, completed: true },
+      autoTimer: true,
+      now: 1000,
+    }
+  );
+  assert.equal(afterWarmup.restClock, null);
+
+  const afterWork = workoutReducer(afterWarmup, {
+    type: "COMPLETE_SET",
+    exerciseIndex: 0,
+    set: { ...work1, completed: true },
+    autoTimer: true,
+    now: 2000,
+  });
+  assert.notEqual(afterWork.restClock, null);
+  assert.equal(getWorkoutVolume(afterWork.exercises), 640);
+
+  const payload = buildWorkoutSetsPayload(afterWork.exercises);
+  assert.deepEqual(
+    payload.map((set) => [set.set_number, set.is_warmup]),
+    [
+      [1, true],
+      [2, false],
+    ]
+  );
+
+  // Додавання нового підходу після розминкового створює робочий підхід.
+  const onlyWarmup = { ...we, sets: [warmup] };
+  const afterAdd = workoutReducer(
+    { ...createInitialState(), exercises: [onlyWarmup] },
+    { type: "ADD_SET", exerciseIndex: 0 }
+  );
+  assert.equal(afterAdd.exercises[0].sets[1].isWarmup, false);
 });

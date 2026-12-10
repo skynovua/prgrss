@@ -1,4 +1,4 @@
-import { Check, PencilLine, Trash2 } from "lucide-react";
+import { Check, Flame, PencilLine, Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
 
 import { cn } from "@/shared/lib";
@@ -37,6 +37,7 @@ export const TIMED_SET_ROW_GRID =
 
 interface SetRowProps {
   set: LocalSet;
+  workingSetNumber?: number | null;
   trackingType: ExerciseTrackingType;
   exerciseName: string;
   previousSet?: PreviousSetData;
@@ -112,6 +113,7 @@ function SetDetails({ set, onSave }: { set: LocalSet; onSave: (set: LocalSet) =>
 
 export function SetRow({
   set,
+  workingSetNumber,
   trackingType,
   exerciseName,
   previousSet,
@@ -124,8 +126,12 @@ export function SetRow({
   const inputRefs = useRef<Partial<Record<SetField, HTMLInputElement | null>>>({});
   const errors = getSetErrors(set, trackingType);
   const showErrors = attempted || set.completed;
+  const isWarmup = Boolean(set.isWarmup);
+  const displayNumber = workingSetNumber ?? set.setNumber;
+  const setLabel = isWarmup ? "розминковий підхід" : `підхід ${displayNumber}`;
   const timed = trackingType === "duration";
-  const previousSummary = previousSet ? formatSetSummary(previousSet, trackingType) : null;
+  const previousSummary =
+    !isWarmup && previousSet ? formatSetSummary(previousSet, trackingType) : null;
 
   const complete = () => {
     if (set.completed) {
@@ -152,7 +158,7 @@ export function SetRow({
     return (
       <Field className="min-w-0 gap-1.5" data-invalid={!!error}>
         <FieldLabel htmlFor={id} className="sr-only">
-          {label} · {exerciseName} · підхід {set.setNumber}
+          {label} · {exerciseName} · {setLabel}
         </FieldLabel>
         <Input
           ref={(element) => {
@@ -200,15 +206,22 @@ export function SetRow({
               <Button
                 variant="outline"
                 size="icon"
-                className="size-11 rounded-lg"
-                aria-label={`Дії для підходу ${set.setNumber} · ${exerciseName}`}
+                className={cn(
+                  "size-11 rounded-lg",
+                  isWarmup && "bg-muted/60 text-muted-foreground border-dashed"
+                )}
+                aria-label={`Дії: ${setLabel} · ${exerciseName}`}
               />
             }
           >
-            <span className="tabular-nums">{set.setNumber}</span>
+            <span className="tabular-nums">{isWarmup ? "Р" : displayNumber}</span>
           </DropdownMenuTrigger>
           <DropdownMenuContent>
             <DropdownMenuGroup>
+              <DropdownMenuItem onClick={() => onUpdate({ ...set, isWarmup: !isWarmup })}>
+                <Flame />
+                {isWarmup ? "Зробити робочим" : "Позначити як розминку"}
+              </DropdownMenuItem>
               <DropdownMenuItem onClick={() => setDetailsOpen(true)}>
                 <PencilLine />
                 Зусилля й нотатка
@@ -237,7 +250,7 @@ export function SetRow({
           variant={set.completed ? "default" : "outline"}
           size="icon"
           className="size-11"
-          aria-label={`${set.completed ? "Скасувати виконання підходу" : "Завершити підхід"} ${set.setNumber} · ${exerciseName}`}
+          aria-label={`${set.completed ? "Скасувати виконання" : "Завершити"}: ${setLabel} · ${exerciseName}`}
           aria-pressed={set.completed}
           onClick={complete}
         >
@@ -281,7 +294,9 @@ export function SetRow({
         {detailsOpen && (
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Підхід {set.setNumber}</DialogTitle>
+              <DialogTitle>
+                {isWarmup ? "Розминковий підхід" : `Підхід ${displayNumber}`}
+              </DialogTitle>
               <DialogDescription>{exerciseName}</DialogDescription>
             </DialogHeader>
             <SetDetails

@@ -44,8 +44,22 @@ export function createWorkoutSet(
     durationS: trackingType === "duration" ? (previous?.durationS ?? null) : null,
     rpe: null,
     notes: null,
+    isWarmup: false,
     completed: false,
   };
+}
+
+export function getWorkingSetNumber(
+  sets: readonly { isWarmup?: boolean; is_warmup?: boolean }[],
+  index: number
+): number | null {
+  const target = sets[index];
+  if (!target || target.isWarmup || target.is_warmup) return null;
+  let count = 0;
+  for (let i = 0; i <= index; i += 1) {
+    if (!sets[i].isWarmup && !sets[i].is_warmup) count += 1;
+  }
+  return count;
 }
 
 export type SetField = "weight" | "reps" | "durationS" | "rpe";
@@ -183,13 +197,14 @@ export function buildWorkoutExercisesFromHistory(
       exercise,
       trackingType,
       restSeconds: getRestSeconds?.(exerciseId) ?? 90,
-      sets: sortedSets.map((set, index) =>
-        createWorkoutSet(trackingType, index + 1, {
+      sets: sortedSets.map((set, index) => ({
+        ...createWorkoutSet(trackingType, index + 1, {
           weight: set.weight,
           reps: set.reps,
           durationS: set.duration_s,
-        })
-      ),
+        }),
+        isWarmup: Boolean(set.is_warmup),
+      })),
     };
   });
 }

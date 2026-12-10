@@ -152,7 +152,9 @@ export function useWorkout(
   };
 
   const totalSets = workoutExercises.reduce(
-    (acc, we) => acc + we.sets.filter((s) => s.completed && isSetValid(s, we.trackingType)).length,
+    (acc, we) =>
+      acc +
+      we.sets.filter((s) => s.completed && !s.isWarmup && isSetValid(s, we.trackingType)).length,
     0
   );
 
